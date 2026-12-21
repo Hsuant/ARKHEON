@@ -1,0 +1,18 @@
+.studio .command-open { gap:10px; padding:0 12px; color:var(--quiet); border:1px solid var(--line); border-radius:8px; }
+.rail .command-open { margin:18px 0 0; background:var(--surface); }
+.rail .command-open ~ nav { margin-top:14px; }
+.command-open kbd,.commands kbd { margin-left:auto; font:12px var(--sans); color:var(--quiet); }
+.studio dialog.commands { margin:12vh auto auto; width:min(92vw,500px); padding:0; border:1px solid var(--line); border-radius:14px; background:var(--surface); color:var(--ink); box-shadow:0 16px 60px #15202e26; }
+.commands::backdrop { background:#101d3038; }
+.command-filter { display:flex; align-items:center; gap:12px; padding:10px 18px; border-bottom:1px solid var(--line); }
+.studio .command-filter input { flex:1; min-width:0; font-size:16px; }
+.commands [role=listbox] { padding:8px; max-height:55dvh; overflow:auto; }
+.studio .commands [role=option] { width:100%; justify-content:flex-start; padding:0 14px; min-height:44px; gap:14px; border-radius:7px; }
+.commands [aria-selected=true] { background:var(--wash); color:var(--blue); }
+.commands p { color:var(--quiet); padding:20px; text-align:center; }
+.writer .command-open span,.writer .command-open kbd { display:none; }
+@media(max-width:760px) {
+  .rail:has(.command-open) { grid-template-columns:1fr auto auto auto; }
+  .studio .command-open { padding:0 5px; margin:0; border:none; background:none; }
+  .command-open span,.command-open kbd { display:none; }
+}

@@ -1,0 +1,13 @@
+[data-theme="midnight"] {
+  color-scheme:dark;
+  --paper:#101824;
+  --ink:#eef2fb;
+  --muted:#afbcd1;
+  --blue:#a0cdff;
+  --circuit:#7dbfff;
+  --mist:#597dc4;
+  --gold:#f2bc82;
+  --highlight:#704c2f;
+}
+[data-theme="midnight"] :is(.stage.active,.anchor)::before { opacity:.52; }
+[data-theme="midnight"] ::selection { color:#101824; background:#abcafa; }

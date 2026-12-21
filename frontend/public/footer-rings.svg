@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg">
+  <g id="rings">
+    <ellipse rx="94" ry="31" transform="rotate(-22)"/>
+    <ellipse rx="92.44" ry="31.65" transform="rotate(-17.75)"/>
+    <ellipse rx="90.88" ry="32.3" transform="rotate(-13.5)"/>
+    <ellipse rx="89.32" ry="32.95" transform="rotate(-9.25)"/>
+    <ellipse rx="87.76" ry="33.6" transform="rotate(-5)"/>
+    <ellipse rx="86.2" ry="34.25" transform="rotate(-0.75)"/>
+    <ellipse rx="84.64" ry="34.9" transform="rotate(3.5)"/>
+    <ellipse rx="83.08" ry="35.55" transform="rotate(7.75)"/>
+    <ellipse rx="81.52" ry="36.2" transform="rotate(12)"/>
+    <ellipse rx="79.96" ry="36.85" transform="rotate(16.25)"/>
+    <ellipse rx="78.4" ry="37.5" transform="rotate(20.5)"/>
+    <ellipse rx="76.84" ry="38.15" transform="rotate(24.75)"/>
+    <ellipse rx="75.28" ry="38.8" transform="rotate(29)"/>
+    <ellipse rx="73.72" ry="39.45" transform="rotate(33.25)"/>
+    <ellipse rx="72.16" ry="40.1" transform="rotate(37.5)"/>
+    <ellipse rx="70.6" ry="40.75" transform="rotate(41.75)"/>
+    <ellipse rx="69.04" ry="41.4" transform="rotate(46)"/>
+    <ellipse rx="67.48" ry="42.05" transform="rotate(50.25)"/>
+    <ellipse rx="65.92" ry="42.7" transform="rotate(54.5)"/>
+    <ellipse rx="64.36" ry="43.35" transform="rotate(58.75)"/>
+    <ellipse rx="62.8" ry="44" transform="rotate(63)"/>
+    <ellipse rx="61.24" ry="44.65" transform="rotate(67.25)"/>
+    <ellipse rx="59.68" ry="45.3" transform="rotate(71.5)"/>
+    <ellipse rx="58.12" ry="45.95" transform="rotate(75.75)"/>
+    <ellipse rx="56.56" ry="46.6" transform="rotate(80)"/>
+    <ellipse rx="55" ry="47.25" transform="rotate(84.25)"/>
+    <ellipse rx="53.44" ry="47.9" transform="rotate(88.5)"/>
+    <ellipse rx="51.88" ry="48.55" transform="rotate(92.75)"/>
+    <ellipse rx="50.32" ry="49.2" transform="rotate(97)"/>
+    <ellipse rx="48.76" ry="49.85" transform="rotate(101.25)"/>
+    <ellipse rx="47.2" ry="50.5" transform="rotate(105.5)"/>
+    <ellipse rx="45.64" ry="51.15" transform="rotate(109.75)"/>
+  </g>
+</svg>

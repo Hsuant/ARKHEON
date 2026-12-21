@@ -1,0 +1,15 @@
+.emoji-picker { position:relative; color:var(--blue); }
+.emoji-picker .emoji-grid {
+  position:absolute; z-index:3; left:0; bottom:calc(100% + 6px);
+  display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:2px;
+  width:min(284px,100vw - 86px); padding:8px; background:var(--paper);
+  border:1px solid var(--hair); border-radius:10px; box-shadow:0 8px 28px #141c3021;
+}
+.emoji-picker .emoji-grid button {
+  padding:0; font:21px/1 "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif;
+  min-height:38px; border-radius:6px;
+}
+.emoji-picker .emoji-grid button:enabled:hover,.emoji-picker .emoji-grid button:focus-visible {
+  background:color-mix(in srgb,var(--blue) 12%,transparent); text-decoration:none;
+}
+.emoji-grid small { grid-column:1/-1; font:12px var(--sans); text-align:center; padding:6px; }

@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1200 346" width="1200" height="346" role="img" aria-labelledby="title desc">
+  <title id="title">ARKHEON</title>
+  <desc id="desc">纸白色刊头，右侧三张蓝色透明图版叠合，金色节点沿网格相连。</desc>
+  <defs>
+    <linearGradient id="glass" x2="1" y2="1">
+      <stop stop-color="#fff"/>
+      <stop offset=".48" stop-color="#a6cff4" stop-opacity=".6"/>
+      <stop offset="1" stop-color="#f4fbff"/>
+    </linearGradient>
+    <pattern id="grid" width="16" height="16" patternUnits="userSpaceOnUse">
+      <path d="M0 16V0H16" fill="none" stroke="#294e89" stroke-opacity=".46"/>
+    </pattern>
+    <g id="plate" stroke="#294e89">
+      <path d="M-128 128H128V-128l5 5v256h-256Z" fill="#80acd8"/>
+      <rect x="-128" y="-128" width="256" height="256" fill="url(#glass)"/>
+      <rect x="-112" y="-112" width="224" height="224" fill="url(#grid)" stroke-width=".6"/>
+      <path d="M-122 116v-238h238" fill="none" stroke="white" stroke-width="3"/>
+      <g fill="#294e89" stroke="none">
+        <circle cx="-96" cy="120" r="3"/><circle cy="120" r="3"/><circle cx="96" cy="120" r="3"/>
+      </g>
+    </g>
+    <g id="orbit" fill="none" stroke="#294e89" stroke-width="1.5">
+      <ellipse rx="105" ry="39"/><ellipse rx="105" ry="39" transform="rotate(60)"/>
+      <ellipse rx="105" ry="39" transform="rotate(-60)"/>
+    </g>
+  </defs>
+  <path fill="#f8f6ef" d="M0 0h1200v346H0z"/>
+  <path stroke="#191b20" d="M46 39h1108M46 307h1108"/>
+  <path stroke="#294e89" stroke-dasharray="2 6" d="M925 15v316M690 173h470"/>
+  <g transform="translate(925 238)">
+    <g transform="matrix(.81 .36 -.81 .36 0 0)">
+      <use xlink:href="#plate"/>
+      <circle r="92" fill="#294e89" fill-opacity=".75"/>
+      <circle r="64" fill="none" stroke="white" stroke-width="2"/>
+    </g>
+    <g transform="matrix(.81 .36 -.81 .36 0 -65)">
+      <use xlink:href="#plate"/>
+      <use xlink:href="#orbit"/>
+    </g>
+    <g transform="matrix(.81 .36 -.81 .36 0 -130)">
+      <use xlink:href="#plate"/>
+      <path fill="none" stroke="#294e89" stroke-width="3" d="M-112 48h48V0h64v-64h48v-48M-112-64h48v32h96v80h80M-32 112V64h96V-64h48"/>
+      <g fill="#e8b975" stroke="#191b20" stroke-width="1.5">
+        <circle cx="-64" cy="48" r="9"/><circle r="11"/><circle cx="48" cy="-64" r="9"/>
+        <circle cx="64" cy="64" r="9"/><circle cx="-64" cy="-32" r="9"/>
+      </g>
+    </g>
+  </g>
+  <g font-family="Arial, sans-serif" font-size="16" letter-spacing="3" fill="#294e89">
+    <text x="50" y="83">INDEPENDENT JOURNAL</text>
+    <text x="50" y="270">WRITE</text><text x="216" y="270">PUBLISH</text><text x="410" y="270">ARCHIVE</text>
+    <path stroke="#294e89" d="M138 264h54m132 0h62"/>
+  </g>
+  <text x="43" y="214" font-family="Georgia, 'Times New Roman', serif" font-size="126" letter-spacing="-5" fill="#191b20">ARKHEON</text>
+</svg>

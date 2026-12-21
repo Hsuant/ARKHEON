@@ -1,0 +1,36 @@
+.profile-avatar { display:block; width:clamp(76px,8vw,128px); aspect-ratio:1; border-radius:50%; object-fit:cover; margin-top:24px; }
+.about-copy header { margin-bottom:clamp(36px,4vw,68px); }
+.profile-label {
+  display:flex; align-items:center; gap:20px;
+  color:var(--blue); font:italic clamp(23px,2vw,34px)/1.15 var(--roman);
+}
+.profile-label::after { content:""; flex:1; height:1px; background:var(--hair); }
+.about-copy h2 {
+  font:400 clamp(52px,6.35vw,112px)/1.12 var(--roman),var(--song);
+  margin:.25em 0 .12em; letter-spacing:-.01em;
+}
+.profile-role { color:var(--blue); font:15px/1.8 var(--sans); letter-spacing:.12em; }
+.about-copy p { font:clamp(17px,1.32vw,21px)/1.95 var(--song); max-width:36em; white-space:pre-line; }
+.about-copy header p { font-size:clamp(19px,1.55vw,26px); margin-top:1.25em; }
+.about-copy section {
+  display:grid; grid-template-columns:minmax(0,28%) minmax(0,1fr); gap:5%;
+  border-top:1px solid var(--hair); padding:clamp(28px,3vw,52px) 0;
+}
+.about-copy h3 { font:600 clamp(19px,1.6vw,30px)/1.5 var(--song); }
+.about-copy h3 i { display:block; font:italic 1.65em/1 var(--roman); color:var(--blue); margin-bottom:.35em; }
+.about-copy h3 small { display:block; font:italic 21px/1.45 var(--roman); color:var(--muted); }
+.about-copy ul { list-style:none; padding:0; margin:0; }
+.about-copy p + ul { margin-top:24px; }
+.about-copy li + li { border-top:1px solid var(--hair); padding-top:22px; margin-top:22px; }
+.about-copy h4 { font:600 clamp(18px,1.4vw,24px)/1.55 var(--song); }
+.about-copy h4 span,.about-copy a:hover { color:var(--blue); }
+.about-copy li p { margin-top:7px; color:var(--muted); }
+.profile-year { font:14px/1.6 var(--sans); font-variant-numeric:tabular-nums; margin-bottom:8px; color:var(--blue); }
+@media(max-width:920px) {
+  .about-copy section { display:block; }
+  .about-copy h3 { display:flex; align-items:baseline; flex-wrap:wrap; gap:10px; margin-bottom:18px; }
+  .about-copy h3 i { font-size:1.35em; margin:0; }
+  .about-copy h3 small { font-size:18px; }
+  .about-copy header p { font-size:18px; }
+  .about-copy li p { font-size:16px; }
+}

@@ -1,0 +1,53 @@
+{
+  "name": "arkheon",
+  "version": "0.3.0",
+  "private": true,
+  "description": "A self-hosted Chinese journal blog featuring a four-part editorial homepage, Markdown writing studio, SQLite storage, and an extensible theme and plugin system. Built with Next.js 16, React 19, Three.js, and Node.js 24.",
+  "author": {
+    "name": "Yaoxiang Zhang",
+    "nickname": "Hsuant"
+  },
+  "license": "Apache-2.0",
+  "topics": [
+    "blog",
+    "blog-engine",
+    "self-hosted",
+    "chinese-blog",
+    "nextjs",
+    "react",
+    "typescript",
+    "threejs",
+    "webgl",
+    "sqlite",
+    "markdown",
+    "cms",
+    "plugin-system",
+    "theme-system",
+    "nodejs",
+    "indie-web"
+  ],
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "scripts": {
+    "setup": "npm --prefix backend ci && npm --prefix frontend ci && node scripts/plugins.mjs --restore",
+    "release": "node scripts/release.mjs",
+    "admin:init": "npm --prefix backend run admin:init",
+    "start": "node scripts/blog.mjs start",
+    "stop": "node scripts/blog.mjs stop",
+    "status": "node scripts/blog.mjs status",
+    "logs": "node scripts/blog.mjs logs",
+    "contracts:sync": "node scripts/contracts.mjs --sync",
+    "plugins:sync": "node scripts/plugins.mjs --sync",
+    "plugins:install": "node --env-file-if-exists=backend/.env.local backend/src/pluginCli.ts install",
+    "plugins:update": "node --env-file-if-exists=backend/.env.local backend/src/pluginCli.ts update",
+    "plugins:remove": "node --env-file-if-exists=backend/.env.local backend/src/pluginCli.ts remove",
+    "plugins:check": "node scripts/plugins.mjs && node --test tests/catalog.test.mjs tests/plugins.test.mjs",
+    "contracts:check": "node scripts/contracts.mjs && npm run plugins:check",
+    "test": "npm run contracts:check && npm --prefix backend test && npm --prefix frontend test",
+    "typecheck": "npm --prefix backend run typecheck && npm --prefix frontend run typecheck",
+    "build": "npm run contracts:check && npm --prefix backend run build && npm --prefix frontend run build",
+    "perf:check": "node scripts/benchmark-web.mjs --check",
+    "check": "npm test && npm run typecheck && npm run build && npm run perf:check"
+  }
+}

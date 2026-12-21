@@ -1,0 +1,20 @@
+.studio dialog.media-picker,.studio.writer dialog.media-picker {
+  width:min(94vw,1050px); max-height:86dvh; background:var(--surface); overflow:auto;
+}
+.studio .image-options,.image-selection { display:flex; align-items:center; gap:15px; }
+.image-options>span { margin-right:auto; }
+.studio .image-options>label,.studio .image-options>button { position:relative; color:var(--blue); font-size:14px; }
+.image-options>label { padding:8px 0; }
+.image-options>label input { position:absolute; opacity:0; inset:0; cursor:pointer; }
+.image-options>label:focus-within { outline:2px solid var(--blue); }
+.image-selection { margin-top:8px; }
+.image-selection input { border:1px solid var(--line); background:white; border-radius:7px; min-width:0; padding:10px 12px; }
+.image-selection input:focus { border-color:var(--blue); }
+.image-selection img { width:100px; height:60px; object-fit:cover; border-radius:4px; }
+.image-selection button { color:var(--quiet); min-width:30px; }
+[data-avatar=true] .image-selection img { width:64px; height:64px; border-radius:50%; }
+@media(max-width:480px) {
+  .studio .image-options,.image-selection { gap:8px; }
+  .image-selection img { width:72px; height:54px; }
+  .studio .image-selection input { font-size:14px; }
+}

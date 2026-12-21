@@ -1,0 +1,15 @@
+:root,[data-theme="academia"] {
+  color-scheme:light;
+  --paper: #f8f6ef;
+  --ink: #191b20;
+  --muted: #61605b;
+  --blue: #294e89;
+  --circuit: #244577;
+  --mist: #94c1fb;
+  --gold: #f7bd86;
+  --highlight: color-mix(in srgb,var(--gold) 60%,var(--paper));
+  --hair: color-mix(in srgb, var(--ink) 18%, transparent);
+  --roman: "Instrument Serif", "Times New Roman", serif;
+  --song: "Source Han Serif SC", "Noto Serif SC", "Songti SC", "STSong", SimSun, serif;
+  --sans: "Source Han Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+}

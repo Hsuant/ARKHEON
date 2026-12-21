@@ -1,0 +1,5 @@
+.letter-meta .owner-badge,.review-list header .owner-badge {
+  display:inline-flex; align-items:center; gap:3px; padding:3px 7px 3px 5px;
+  border-radius:4px; background:var(--blue); color:var(--paper);
+  font:600 12px/1.25 var(--sans); white-space:nowrap;
+}

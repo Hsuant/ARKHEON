@@ -1,0 +1,15 @@
+.md-copy { font:calc(clamp(18px,1.36vw,20px) * var(--text-scale,1))/1.95 var(--song); overflow-wrap:anywhere; min-width:0; }
+.md-copy>* { margin:1.15em 0; }
+.md-copy h3 { font-weight:600; font-size:1.2em; margin-bottom:.4em; }
+.md-copy blockquote { padding-left:1em; border-left:3px solid var(--blue); color:var(--muted); }
+.md-copy ul,.md-copy ol { list-style:disc; padding-left:1.5em; }
+.md-copy ol { list-style:decimal; }
+.md-copy a { color:var(--blue); text-decoration:underline; text-underline-offset:.2em; }
+.md-copy code { background:color-mix(in srgb,var(--blue) 8%,transparent); font: .88em/1.7 monospace; padding:.1em .25em; }
+.md-copy pre { color:#e5effa; background:#1e2e47; padding:1em; border-radius:6px; overflow:auto; line-height:1.45; }
+.md-copy pre code { padding:0; background:none; }
+.md-copy img { display:block; max-width:100%; margin:1.25em auto; }
+.md-table { overflow:auto; }
+.md-table table { width:100%; font: .9em/1.8 var(--sans); }
+.md-table th,.md-table td { text-align:left; border:1px solid var(--hair); padding:.4em .7em; min-width:5em; }
+.md-copy input[type=checkbox] { width:1em; margin-right:.5em; }

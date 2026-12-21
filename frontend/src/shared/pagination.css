@@ -1,0 +1,4 @@
+.article-pages { display:flex; align-items:center; justify-content:space-between; margin-top:30px; font-size:14px; font-variant-numeric:tabular-nums; }
+.article-pages button,.article-pages a { min-height:44px; color:var(--blue); }
+.article-pages a { display:inline-flex; align-items:center; }
+.article-pages button:disabled { opacity:.45; cursor:default; }

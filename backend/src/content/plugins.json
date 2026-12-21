@@ -1,0 +1,9 @@
+[
+  {"id":"transformer","label":"Transformer","description":"分层玻璃网络，随阅读进度展开各层结构。","kind":"scene","api":1,"publisher":"ARKHEON","source":"builtin","versions":["1.1.0","1.0.0"],"capabilities":["scene.render","scene.poster"]},
+  {"id":"comments","label":"文章评论","description":"读者留言与回复通过安全校验后直接公开，支持表情、博主回复、置顶和隐藏。","kind":"discussion","api":1,"publisher":"ARKHEON","source":"builtin","versions":["1.1.0"],"capabilities":["article.comments"],"optional":true},
+  {"id":"embedding","label":"Embedding","description":"沿球面排列向量节点与轨道，展示空间关系。","kind":"scene","api":1,"publisher":"ARKHEON","source":"builtin","versions":["1.1.0","1.0.0"],"capabilities":["scene.render","scene.poster"]},
+  {"id":"orbit","label":"星轨","description":"以倾斜星环围绕向量球面，跟随章节旋转。","kind":"scene","api":1,"publisher":"ARKHEON","source":"builtin","versions":["1.1.0","1.0.0"],"capabilities":["scene.render","scene.poster"],"optional":true,"requires":{"id":"embedding","version":"1.1.0"}},
+  {"id":"flip","label":"立体翻页","description":"版面沿横轴逐页翻转，章节标题从下方进入。","kind":"motion","api":1,"publisher":"ARKHEON","source":"builtin","versions":["1.1.0","1.0.0"],"capabilities":["motion.transform"]},
+  {"id":"glide","label":"平移淡入","description":"横向平移并淡入正文，保持轻盈的阅读节奏。","kind":"motion","api":1,"publisher":"ARKHEON","source":"builtin","versions":["1.1.0","1.0.0"],"capabilities":["motion.transform"]},
+  {"id":"dissolve","label":"柔焦叠化","description":"内容原位缩放淡出，下一版面渐次显现。","kind":"motion","api":1,"publisher":"ARKHEON","source":"builtin","versions":["1.1.0","1.0.0"],"capabilities":["motion.transform"],"optional":true}
+]

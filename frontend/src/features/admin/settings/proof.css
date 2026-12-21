@@ -1,0 +1,51 @@
+.proof {
+  position:fixed; inset:var(--bar-height) 0 0 auto; width:var(--preview);
+  padding:0 2.2vw 3vw; border-left:1px solid var(--line); background:#eef0f2;
+  display:flex; flex-direction:column;
+}
+.proof>.row { flex:none; height:68px; color:#576478; font-size:13px; }
+.proof button,dialog>.row>button { width:36px; }
+.proof-scroll { overflow:auto; overscroll-behavior:contain; scrollbar-width:thin; overflow-wrap:anywhere; }
+.proof-scroll>div { background:var(--paper); }
+.proof .proof-scroll { border:1px solid #d6d9db; box-shadow:0 8px 21px #3946570a; border-radius:4px; }
+.proof-page { padding:5%; max-width:900px; margin:auto; }
+.off { padding:80px 10px; text-align:center; color:var(--quiet); }
+.studio dialog { width:min(94vw,1380px); margin:auto; background:#e9ebef; color:var(--ink); border-radius:12px; }
+.studio dialog::backdrop { background:#131d2e80; backdrop-filter:blur(4px); }
+.studio dialog>.row { padding:10px 20px; background:var(--surface); }
+.modes { display:flex; }
+.modes button { width:56px; border-radius:6px; }
+.modes [aria-pressed=true] { color:var(--blue); background:var(--wash); }
+dialog .proof-scroll { max-height:76svh; margin:auto; }
+dialog .phone { width:min(100%,390px); }
+.small-proof { --gutter:7%; }
+.small-proof .proof-page { padding:9%; }
+.small-proof .proof-art {
+  float:right; width:40%; aspect-ratio:1; margin:-5% -5% 0 2%;
+  background:url(/cover.webp) center / contain no-repeat;
+}
+.small-proof .about-copy header { margin-bottom:24px; }
+.small-proof .profile-label { font-size:20px; gap:9px; }
+.small-proof .about-copy h2 { font-size:clamp(30px,3vw,55px); }
+.small-proof .profile-role { font-size:13px; }
+.small-proof .about-copy p { clear:both; font-size:14px; line-height:1.85; }
+.small-proof .about-copy section { display:block; padding:22px 0; }
+.small-proof .about-copy h3 { display:flex; gap:9px; flex-wrap:wrap; align-items:baseline; font-size:17px; margin-bottom:14px; }
+.small-proof .about-copy h3 i { font-size:22px; margin:0; }
+.small-proof .about-copy h3 small { font-size:18px; }
+.small-proof .about-copy h4 { font-size:15px; }
+.small-proof .footer-main { grid-template-columns:minmax(0,1fr) 26%; row-gap:30px; padding:32px 0 24px; }
+.small-proof .footer-brand { padding-right:8px; }
+.small-proof .footer-brand>a { font-size:42px; margin:6px 0 12px; }
+.small-proof .footer-brand>a+p { font-size:13px; }
+.small-proof .footer-main nav { grid-column:1/-1; gap:18px; }
+.small-proof .footer-top { grid-column:2; grid-row:1; font-size:12px; }
+.small-proof .footer-meta { gap:8px; }
+@media(max-width:1000px) {
+  .proof { display:none; }
+}
+@media(max-width:760px) {
+  .modes { display:none; }
+  dialog .proof-page { padding:7%; }
+  dialog .proof-scroll .about-copy h2 { font-size:42px; }
+}
