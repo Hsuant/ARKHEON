@@ -46,3 +46,9 @@
 .about-view:not(.rendered) .catalog-figure { background-image:var(--scene-image,url(/cover.webp)); }
 .search-view:not(.rendered) .catalog-figure { background-image:var(--scene-image,url(/feature.webp)); }
 @media(max-width:380px) { .catalog-brand { font-size:18px; } }
+[data-design=minimal] .catalog-layout { display:block; max-width:48rem; margin:auto; }
+[data-design=minimal] .catalog-intro { display:block; position:static; margin-bottom:32px; }
+[data-design=minimal] .catalog-intro h1 i { font-size:52px; margin-bottom:10px; }
+.custom-view .catalog-layout { display:block; max-width:48rem; margin:auto; }
+.custom-view .catalog-intro { display:block; position:static; margin-bottom:42px; }
+.custom-view .catalog-intro h1 { font-size:clamp(34px,5vw,60px); }

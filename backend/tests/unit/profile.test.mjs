@@ -16,6 +16,11 @@ test("legacy profiles and ordered custom sections retain text and hide draft ent
   assert.throws(()=>parseProfile({...intro,sections:[{title:"Empty"}]}));
 });
 
+test("default footer has at least three visible navigation groups",()=>{
+  const { groups } = footerConfig({});
+  assert.ok(groups.filter(group=>group.links.length>0).length>=3);
+});
+
 test("footer supports independent fields, ordered links, hidden and empty groups",()=>{
   assert.equal(footerConfig({enabled:false}),null);
   const group = {title:"Pages",links:[{label:"Learn",href:"/about"},{label:"More",href:"https://example.com"}]};

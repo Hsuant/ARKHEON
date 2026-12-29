@@ -1,10 +1,14 @@
+import { parseReading } from "./reading.ts";
+import { parseHome } from "./home.ts";
 import type { DocumentName } from "../contracts/documents.ts";
-import { parseTheme } from "./theme.ts";
+import { parseThemeDocument } from "./theme.ts";
 import { parseProfile } from "./profile.ts";
 import { footerConfig } from "./footerConfig.ts";
 import { parsePlugins, type Plugins } from "./plugins.ts";
 
 export function parseDocument(name:DocumentName,input:unknown,plugins?:Plugins) {
+  if (name==="reading") return parseReading(input);
+  if (name==="home") return parseHome(input,plugins);
   if (name==="settings") {
     const {domain,idMethod} = (input ?? {}) as {domain?:unknown;idMethod?:unknown};
     if (typeof domain!=="string" || domain.length>253 || !/\.[a-z]{2,63}$/.test(domain)
@@ -15,7 +19,7 @@ export function parseDocument(name:DocumentName,input:unknown,plugins?:Plugins) 
     return {domain,idMethod} as const;
   }
   if (name==="plugins") return parsePlugins(input);
-  if (name==="theme") return parseTheme(input,plugins);
+  if (name==="theme") return parseThemeDocument(input,plugins);
   if (name==="about") return parseProfile(input);
   const value = input as {enabled:boolean};
   if (!value || typeof value.enabled!=="boolean") throw new Error("请设置页脚显示状态。");

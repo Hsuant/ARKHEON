@@ -11,11 +11,13 @@ const defaults = {
     { title:"阅读", links:[
       { label:"本期选读", href:"/#feature" },
       { label:"专题阅读", href:"/topics" },
+    ] },
+    { title:"检索", links:[
       { label:"文章归档", href:"/archive" },
+      { label:"全站搜索", href:"/search" },
     ] },
     { title:"站点", links:[
       { label:"返回封面", href:"/#cover" },
-      { label:"全站搜索", href:"/search" },
       { label:"关于我", href:"/about" },
     ] },
   ] as FooterGroup[],

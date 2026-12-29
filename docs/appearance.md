@@ -5,11 +5,11 @@
 | 入口 | 职责与替换方式 |
 | --- | --- |
 | [frontend/src/app/(site)/page.tsx](../frontend/src/app/(site)/page.tsx) | 在服务端获取本期数据，传给首页 |
-| [frontend/src/features/home/Journal.tsx](../frontend/src/features/home/Journal.tsx) | 组装全站导航和四个首页版面 |
-| [frontend/src/features/home/sections.tsx](../frontend/src/features/home/sections.tsx) | Masthead、Sheet、Cover、LeadStory、Topics、Archive。每个 Sheet 保留模型占位、可翻转的纸面和图注 |
+| [frontend/src/features/home/Journal.tsx](../frontend/src/features/home/Journal.tsx) | 根据已发布的模块顺序组装首页导航和版面 |
+| [frontend/src/features/home/sections.tsx](../frontend/src/features/home/sections.tsx) | 按模块类型渲染封面、选读、专题、归档、文本和文章列表。每个 Sheet 保留模型占位、可翻转的纸面和图注 |
 | [frontend/src/themes/academia.css](../frontend/src/themes/academia.css) | 颜色、高亮和字体令牌。复制一份并保留变量名，通过 [frontend/src/themes/index.css](../frontend/src/themes/index.css) 导入新主题。三维模型初始化时读取 circuit、mist、gold 三个色值 |
 | [frontend/src/scene/ScrollDirector.ts](../frontend/src/scene/ScrollDirector.ts) | 读取真实布局与滚动偏移，更新 DOM 翻转和模型姿态。细指针设备通过 Lenis 自带的动画帧调度增强滚动，触屏保留原生惯性 |
-| [frontend/src/scene/pose.ts](../frontend/src/scene/pose.ts) | 四段姿态和插值。对同一滚动位置返回同一姿态。长版面先读完溢出内容，再从最后一屏开始转场 |
+| [frontend/src/scene/pose.ts](../frontend/src/scene/pose.ts) | 按版面类型选择姿态，并在相邻版面间插值。对同一滚动位置返回同一姿态。长版面先读完溢出内容，再从最后一屏开始转场 |
 | [frontend/src/features/articles/ArticleView.tsx](../frontend/src/features/articles/ArticleView.tsx) | 独立文章的题图、目录、章节、注释与进度栏 |
 | [frontend/src/features/articles/ReadingDirector.ts](../frontend/src/features/articles/ReadingDirector.ts) | 从正文位置计算章节转场与进度，变化期间只移动标题和题图 |
 | [frontend/src/scene/SceneHost.tsx](../frontend/src/scene/SceneHost.tsx) | 在共同布局挂载一个画布。SceneMotion 在路由切换时插值，页面分别提供目标姿态 |
@@ -19,11 +19,11 @@
 
 搜索、关于、归档、专题通过 [IndexLayout](../frontend/src/shared/IndexLayout.tsx) 共享导航与场景定位，各自的滚动姿态由 [IndexDirector](../frontend/src/scene/IndexDirector.ts) 定义。
 
-更换模型时可沿用当前四个滚动锚点。按约 3.5 个场景单位的包围宽度设计，按需调整 pose.ts 和图注。同步更新 public 中以版面命名的四张静态 WebP，减少动态效果、WebGL2 不可用和渲染准备期间均使用这些图片。Embedding 使用 [球面模型](../frontend/src/plugins/embedding/Embedding.ts) 和 [静态图版](../frontend/public/embedding.webp)。
+更换模型时可沿用四种预设姿态。相同类型的模块共用姿态，各自保留滚动锚点。按约 3.5 个场景单位的包围宽度设计，按需调整 pose.ts 和图注。同步更新 public 中以版面命名的四张静态 WebP，减少动态效果、WebGL2 不可用和渲染准备期间均使用这些图片。Embedding 使用 [球面模型](../frontend/src/plugins/embedding/Embedding.ts) 和 [静态图版](../frontend/public/embedding.webp)。
 
 ## 外观与插件
 
-各页顶栏的半圆图标打开「外观设置」。主题、3D 主体和页面动效可以单独切换。选择立即生效，恢复默认会清除本地偏好。选择插件时先加载模块，下载失败会保留当前设置，允许再次尝试。读者设置由 [Experience](../frontend/src/features/appearance/Experience.tsx) 管理。
+各页顶栏的半圆图标打开「外观设置」。读者可以选择站长开放的配色。Journal 还支持场景与动效偏好。选择立即生效，恢复默认会清除本地偏好。选择插件时先加载模块，下载失败会保留当前设置，允许再次尝试。读者设置由 [Experience](../frontend/src/features/appearance/Experience.tsx) 管理。
 
 | 配置 | 内置 ID | 生效范围 |
 | --- | --- | --- |
@@ -33,12 +33,28 @@
 
 偏好写入当前站点的 `arkheon-appearance` Cookie，保存一年，仅包含手动选择的 ID。静态页面使用站点默认外观，浏览器在初始化 3D 场景前读取偏好并按当前启用范围校验。浏览器禁用 Cookie 时仍可在当前会话内切换。系统减弱动态效果时优先使用静态图版，无 WebGL2 时也会使用静态图版。静态图版保留预渲染时的模型配色。
 
+### 首页模块
+
+登录 [首页模块](http://127.0.0.1:3000/admin/home) 编辑期刊首页。首次使用时沿用封面、选读、专题、归档四个版面。后台和前台升级后需重新构建一次，之后编辑首页无需重新构建。
+
+- 选择模块类型，点击「添加模块」。展开任意模块可改导航名称、标题和专属字段，也可复制。使用上下箭头排序，开关控制显示，垃圾桶删除。最多保存 24 个模块，至少保留一个可见版面。
+- 封面的标题和导语留空时沿用本期数据。封面按钮跳转至下一可见版面，末屏不显示按钮。选读可指定已发布文章，原文撤回时回退到本期首篇。专题显示本期前 1–3 篇，文章列表与归档可显示本期前 1–6 篇，归档默认显示本期全部。自定义文本保留换行。
+- 展开可见模块可定位预览。支持桌面、手机、全屏和对比线上版。草稿仅管理员可见，发布后首页在下次访问时刷新。隐藏模块保留配置，公开接口不会返回其配置。
+- 「恢复默认四屏」替换编辑中的内容，仍需保存或发布。「恢复线上版」将当前线上配置写回草稿。首页独立于主题和插件发布。
+
 ### 主题管理
 
-登录 [主题管理](http://127.0.0.1:3000/admin/themes) 调整站点默认外观。编辑器在受保护的独立预览页中渲染真实首页，支持 1200 × 900 桌面和 390 × 844 手机视口，可全屏、跳转四个版面或查看线上版本。预览按站点默认值显示，不读写读者偏好。
+登录 [主题管理](http://127.0.0.1:3000/admin/themes)，选择 Journal 或 Minimal。在预览底部选择首页或示例文章，切换桌面、手机、全屏并对比线上效果。点击「发布」后，刷新前台即可看到新主题，无需重新构建。预览使用站点默认值，读者已有的配色偏好在新主题允许时继续生效。
 
-- 在三套主题中选择默认项。每套主题单独保存纸张、墨色、次要文字、强调色、模型线条、柔光和高光。支持取色器和六位十六进制色值输入。重置配色只影响当前主题。
-- 字体、布局、标志和动态效果为共用设置。分别选择标题与文章、导航与导语的字体，调整导语与正文字号（85%–125%）。字体取自访客设备。桌面支持调整页面边距和首页图文左右顺序，手机保持上下排列。
+| 主题 | 首页 | 文章 | 专题、归档、搜索与关于 |
+| --- | --- | --- | --- |
+| Journal | 分屏期刊、场景与转场 | 支持沉浸式和简洁单栏 | 图文布局 |
+| Minimal | 单栏列表，按模块顺序自然滚动 | 简洁单栏，保留正文、文章封面与功能开关 | 单栏，无场景图版 |
+
+主题管理支持[导入与导出 JSON 主题包](extensions.md#分发-json-主题包)。升级时原设置归入 Journal。所有主题共用已发布的首页模块、阅读设置和内容，分别保存配色、字体、边距、标志和读者可选范围。保存、发布与恢复线上版作用于整套主题设置。切换主题不会发布首页或文章草稿。Minimal 禁用场景和转场，保留全站及单篇文章的模板与动效选择，切回 Journal 后恢复。插件管理仍使用 Journal 演示场景与转场。
+
+- 每套主题可从象牙白、午夜蓝、鼠尾草中选择默认配色。支持取色器和六位十六进制色值输入。重置配色只影响当前主题的当前配色。
+- 分别选择标题与文章、导航与导语的字体，调整导语与正文字号（85%–125%）。字体取自访客设备。Journal 桌面版还支持调整首页图文左右顺序。
 - 在「布局」中从媒体库选择或上传首页标志。保存草稿后登记私有引用，发布后公开缩略图。更换标志时，原图片会保留线上引用直至再次发布。
 - 在「动效」中选择场景和页面转场，关闭动态效果可使用静态图版。在「读者可选范围」中按组设置允许使用的项目。已停用的读者选择自动回退到相应组的默认值。
 - 「保存草稿」或 Ctrl / ⌘ + S 持久化到 SQLite。「发布」后刷新博客即可查看。「恢复线上版」会覆盖当前草稿及未保存修改。编辑器沿用版本冲突检查。
@@ -80,7 +96,7 @@
 
 ### 扩展方法
 
-1. 增加主题时，在 [backend/src/domain/palettes.ts](../backend/src/domain/palettes.ts) 登记 ID、显示名和默认调色板，通过 [frontend/src/themes/index.css](../frontend/src/themes/index.css) 引入使用 `[data-theme="新ID"]` 选择器的 CSS。参考 [午夜蓝](../frontend/src/themes/midnight.css)。三维材质颜色使用可由 Three.js 直接解析的色值。
+1. 增加配色时，在 [backend/src/domain/palettes.ts](../backend/src/domain/palettes.ts) 登记 ID、显示名和默认调色板，通过 [frontend/src/themes/index.css](../frontend/src/themes/index.css) 引入使用 `[data-theme="新ID"]` 选择器的 CSS。参考 [午夜蓝](../frontend/src/themes/midnight.css)。布局能力见[主题清单](../backend/src/contracts/theme.ts)，根节点使用 `data-design` 标记当前布局。
 2. 在 [场景注册表](../frontend/src/plugins/scene.ts) 中调用 `.register(id,label,load)`。加载函数用静态路径的动态 import 返回 `ScenePlugin`。模型在 `applyPose` 中接收当前姿态，在 `dispose` 中释放几何体、材质与实例缓冲区。可用 `[data-scene="新ID"] { --scene-image:url(/模型.webp); }` 指定静态图版。
 3. 在 [动效注册表](../frontend/src/plugins/motion/index.ts) 中注册实现 `MotionPlugin` 的模块。`sheet` 和 `chapter` 分别返回 CSS 变换与透明度，偏移为零时内容应完整可见。`route.duration` 以秒计，`route.ease` 可使用 `none`、`power1.inOut`、`power2.inOut`、`sine.inOut` 或接收 0 至 1 进度并返回插值比例的函数。其他 GSAP 曲线名需改为函数。模型位置、滚动进度和跨页插值由共享场景管理。
 4. [Registry](../frontend/src/plugins/Registry.ts) 拒绝重名 ID，合并并发加载并复用成功的模块。新增代码需随站点构建发布。部署后可在运行时切换已注册插件。后台仅选择本地注册的 ID，外部脚本地址不会被执行。
@@ -121,7 +137,7 @@ npm run plugins:remove -- @example/paper-turn
 
 #### 通过本地源码接入
 
-每个社区插件占用一个 `frontend/src/plugins/community/<id>/` 目录，包含 `plugin.json` 和默认导出的 `index.ts`。目录名与清单 ID 一致。下面的转场示例放在 `paper-turn/` 下。可以先用 `node scripts/check-plugin.mjs 清单路径` 单独检查一个新清单。
+每个社区插件占用一个 `frontend/src/plugins/community/<id>/` 目录，包含 `plugin.json` 和默认导出的入口文件。场景和转场使用 `index.ts`，[社区页面模块](extensions.md#开发本地源码模块)使用 `index.tsx`。目录名与清单 ID 一致。下面的转场示例放在 `paper-turn/` 下。可以先用 `node scripts/check-plugin.mjs 清单路径` 单独检查一个新清单。
 
 ```json
 {
@@ -150,7 +166,7 @@ export default paper;
 
 1. 在独立构建目录审核作者、许可证、依赖和实现。发布者字段是声明信息，能力清单用于配置校验，浏览器没有隔离第三方代码的沙箱。禁止在清单中传入可执行入口或下载地址。
 2. 场景声明 `scene.render`，可选 `scene.poster` 以关联静态图版。转场声明 `motion.transform`。版本数组首项为默认版本。可用 `"requires": {"id":"embedding","version":"1.1.0"}` 声明一个精确依赖。API 版本、能力、标识、依赖版本和循环关系由 [校验器](../backend/src/domain/manifest.ts) 检查。
-3. 加入审核后的目录，运行 `npm run plugins:sync` 生成 `backend/src/content/community.json` 和 `frontend/plugins/registry.ts`。生成文件由站点自行维护，开源 ZIP 只包含空注册表。运行 `npm run plugins:check` 和 `npm run typecheck`。场景入口默认导出 [ScenePlugin](../frontend/src/scene/plugin.ts)，转场入口默认导出 [MotionPlugin](../frontend/src/plugins/motion/index.ts)。用新 API 重新构建前端，成对部署两端。管理员再到「应用市场」按来源或发布者搜索，安装、预览并发布。同步本身不会启用插件或改动数据库。
+3. 加入审核后的目录，运行 `npm run plugins:sync` 生成 `backend/src/content/community.json` 和 `frontend/plugins/registry.ts`。生成文件由站点自行维护，开源 ZIP 的注册表只包含友链名录和项目手记两个可选示例。运行 `npm run plugins:check` 和 `npm run typecheck`。场景入口默认导出 [ScenePlugin](../frontend/src/scene/plugin.ts)，转场入口默认导出 [MotionPlugin](../frontend/src/plugins/motion/index.ts)。用新 API 重新构建前端，成对部署两端。管理员再到「应用市场」按来源或发布者搜索，安装、预览并发布。同步本身不会启用插件或改动数据库。
 4. 更新代码需重新审核、同步、构建和部署。移除前先在后台卸载并发布，再移除目录并重复同步与构建。先处理依赖方，保留旧版本以便回滚。
 5. 成功发布时，数据库会在同一事务中保留上一套线上插件配置。「载入上次发布配置」先替换编辑中的草稿，核对预览后再次发布生效。此操作不回滚模块代码、主题或已删除的媒体。原插件或媒体不可用时需先补齐或调整配置。
 

@@ -57,6 +57,7 @@ function readModules(dir:string):Module[] {
       throw Error("npm 包名或版本不匹配。");
     const manifest = JSON.parse(read(folder,"plugin.json"));
     if (manifest?.source!=="community") throw Error("请安装 ARKHEON 社区插件。");
+    if (manifest.kind==="block") throw Error("页面模块需要审核源码并重新构建。");
     const entry = pkg.main ?? "index.js";
     if (typeof entry!=="string" || !/^(?:\.\/)?(?:[\w-]+\/)*[\w.-]+\.m?js$/.test(entry))
       throw Error("插件入口必须是包内浏览器模块。");

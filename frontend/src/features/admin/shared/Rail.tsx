@@ -8,7 +8,7 @@ import Icon from "./Icon";
 export type Page = "profile"|"footer";
 
 export default function Rail({page,pending,select,aboutDirty,footerDirty,dirty,newPost}:{
-  page:Page|"dashboard"|"articles"|"comments"|"media"|"themes"|"plugins"|"settings"; pending?:boolean; dirty?:boolean; newPost?:()=>void; select?:(page:Page)=>void; aboutDirty?:boolean; footerDirty?:boolean;
+  page:Page|"pages"|"reading"|"home"|"dashboard"|"articles"|"comments"|"media"|"themes"|"plugins"|"community"|"settings"; pending?:boolean; dirty?:boolean; newPost?:()=>void; select?:(page:Page)=>void; aboutDirty?:boolean; footerDirty?:boolean;
 }) {
   const router = useRouter();
   const commentsEnabled = useContext(CommentsEnabled);
@@ -21,7 +21,7 @@ export default function Rail({page,pending,select,aboutDirty,footerDirty,dirty,n
     if (active && menu.scrollWidth>menu.clientWidth) menu.scrollLeft+=active.getBoundingClientRect().left-menu.getBoundingClientRect().left;
   },[page,commentsEnabled]);
   const unsaved = dirty || aboutDirty || footerDirty;
-  const tabs = {dashboard:"控制面板",articles:"文章管理",comments:"评论管理",media:"媒体资源",profile:"个人资料",footer:"页脚配置",themes:"主题管理",plugins:"插件管理",settings:"站点设置"};
+  const tabs = {dashboard:"控制面板",articles:"文章管理",comments:"评论管理",media:"媒体资源",profile:"个人资料",footer:"页脚配置",home:"首页模块",reading:"文章模板",pages:"页面管理",themes:"主题管理",plugins:"插件管理",community:"社区仓库",settings:"站点设置"};
   function go(path:string) {
     if (blocked || (unsaved && !confirm("离开后将放弃未保存的修改，继续吗？"))) return;
     start(()=>router.push(path));

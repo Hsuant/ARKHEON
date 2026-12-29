@@ -19,7 +19,6 @@
 .studio .primary { background:var(--blue); color:white; border-color:var(--blue); }
 .studio .primary:enabled:hover { color:white; background:#193c77; }
 .studio .imprint { font:32px/1 var(--roman); letter-spacing:-.015em; gap:12px; }
-.studio .imprint svg { color:var(--blue); }
 .studio [role=alert] { color:#9e3726; background:#fff0e9; border-radius:6px; padding:12px; margin:14px 0; font-size:14px; }
 .studio input,.studio textarea { width:100%; outline:0; font:15px/1.75 var(--sans); color:var(--ink); }
 .studio input::placeholder { color:#91969e; }

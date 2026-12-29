@@ -74,7 +74,7 @@ try {
   const cookie = login.headers.get("set-cookie").split(";")[0];
   const rows = {};
   for (const path of ["/",sample,testArticle,"/archive","/search?q=RoPE","/about",
-    "/admin","/admin/articles","/admin/media","/admin/themes","/admin/plugins"]) {
+    "/admin","/admin/articles","/admin/media","/admin/home","/admin/reading","/admin/pages","/admin/themes","/admin/plugins","/admin/community"]) {
     const response = await fetch(origin+path,{headers:{cookie}});
     assert.equal(response.status,200,path);
     const html = await response.text();
@@ -96,8 +96,8 @@ try {
   if (process.argv.includes("--check")) {
     const limits = {"/":168000,[sample]:160000,[testArticle]:160000,
       "/archive":162000,"/search?q=RoPE":162000,"/about":160000,
-      "/admin":162000,"/admin/articles":154000,"/admin/media":152000,"/admin/themes":155000,"/admin/plugins":170000,
-      Transformer:145000,Embedding:145000,Orbit:145000,Writer:30000,Versions:4000};
+      "/admin":162000,"/admin/articles":154000,"/admin/media":152000,"/admin/home":155000,"/admin/reading":155000,"/admin/themes":155000,"/admin/plugins":170000,
+      "/admin/pages":155000,"/admin/community":155000,Transformer:145000,Embedding:145000,Orbit:145000,Writer:30000,Versions:4000};
     for (const [path,max] of Object.entries(limits))
       assert.ok(rows[path].gzip<=max,path+" exceeds JS gzip budget: "+rows[path].gzip+" > "+max);
     assert.ok(rows["/admin/articles"].html<80000,"Article library markup exceeds 80 KB");
@@ -234,13 +234,128 @@ try {
   assert.ok(!("draft" in versions[0]) && !("markdown" in versions[0]));
   assert.deepEqual(await (await fetch(history+"&revision=2",{headers:{cookie}})).json(),post);
   assert.equal((await fetch(history+"&revision=99",{headers:{cookie}})).status,404);
+  const {initial:{draft:home}} = await (await fetch(origin+"/admin/api/home",{headers:{cookie}})).json();
+  const publishHome = async(revision,publish)=>{
+    const response = await fetch(origin+"/admin/api/document",{method:"POST",headers:{origin,cookie,"content-type":"application/json"},
+      body:JSON.stringify({name:"home",revision,publish,input:home})});
+    assert.equal(response.status,200);
+  };
+  const sheets = html=>[...html.matchAll(/class="sheet" id="([^"]+)"/g)].map(m=>m[1]);
+  const defaults = ["cover","feature","topics","archive"];
+  assert.deepEqual(sheets(await cached("/")),defaults);
+  home.blocks.reverse();
+  home.blocks[1].enabled=false;
+  home.blocks[2].article="uitest0";
+  home.blocks[1].title="隐藏版面内容";
+  await publishHome(0,false);
+  assert.deepEqual(sheets(await cached("/")),defaults);
+  await publishHome(1,true);
+  const reordered = await (await fetch(origin+"/")).text();
+  assert.deepEqual(sheets(reordered),["archive","feature","cover"]);
+  assert.ok(!reordered.includes("隐藏版面内容"));
+  assert.ok(reordered.includes("测试文章0"));
+  await cached(testArticle);
+  home.blocks=[{id:"text",type:"text",enabled:true,label:"随笔",title:"独立版面",text:"模块正文"}];
+  await publishHome(2,true);
+  const single = await (await fetch(origin+"/")).text();
+  assert.deepEqual(sheets(single),["text"]);
+  assert.ok(single.includes("模块正文"));
+  const {initial:{draft:theme}} = await (await fetch(origin+"/admin/api/themes",{headers:{cookie}})).json();
+  const switchTheme = async(revision,publish,active)=>{
+    const res = await fetch(origin+"/admin/api/document",{method:"POST",headers:{origin,cookie,"content-type":"application/json"},
+      body:JSON.stringify({name:"theme",revision,publish,input:{...theme,active}})});
+    assert.equal(res.status,200);
+  };
+  theme.profiles.minimal.size=115;
+  await switchTheme(0,false,"minimal");
+  assert.match(await cached("/"),/data-design="journal"/);
+  await switchTheme(1,true,"minimal");
+  const minimal = await read("/");
+  assert.match(minimal,/class="minimal-home"/);
+  assert.match(minimal,/模块正文/);
+  assert.doesNotMatch(minimal,/class="sheet"|class="anchor"/);
+  const files = [...minimal.matchAll(/static\/chunks\/[^"\\\s]+?\.js/g)].map(m=>m[0]).filter(f=>!f.includes("polyfills"));
+  assert.ok(files.length);
+  const stack = chunk("Home");
+  for (const file of chunk("Journal").filter(file=>!stack.includes(file)))
+    assert.ok(!files.includes(file),"Minimal should not preload Journal");
+  for (const file of chunk("Stage")) assert.ok(!files.includes(file),"Minimal should not preload WebGL");
+  const minimalSize = measure(files);
+  console.log("Minimal",minimalSize);
+  assert.ok(minimalSize.gzip<rows["/"].gzip,"Minimal should load less JavaScript than Journal");
+  assert.match(await read("/appearance.css"),/--text-scale: 1.15/);
+  for (const path of [testArticle,sample,testArticle+"?from=search&q=测试"]) {
+    const html = await read(path);
+    assert.match(html,/data-template="simple"/);
+    assert.doesNotMatch(html,/class="note-figure"|class="toc"/);
+  }
+  for (const path of ["/archive","/topics","/search","/about"])
+    assert.doesNotMatch(await read(path),/class="catalog-figure"/);
+  await switchTheme(2,true,"journal");
+  assert.deepEqual(sheets(await read("/")),["text"]);
+  assert.match(await read(testArticle),/data-template="immersive"/);
+  assert.match(await read("/archive"),/class="catalog-figure"/);
+  await cached("/");
+  const {initial:{draft:reading}} = await (await fetch(origin+"/admin/api/reading",{headers:{cookie}})).json();
+  const input = {...reading,template:"simple",toc:false,progress:false,author:false,date:false,animated:false};
+  for (const [revision,publish] of [[0,false],[1,true]]) {
+    const result = await fetch(origin+"/admin/api/document",{method:"POST",headers:{origin,cookie,"content-type":"application/json"},
+      body:JSON.stringify({name:"reading",revision,publish,input})});
+    assert.equal(result.status,200);
+    if (!publish) assert.match(await cached(testArticle),/data-template="immersive"/);
+  }
+  for (const path of [testArticle,sample,testArticle+"?from=search&q=测试"]) {
+    const html = await (await fetch(origin+path)).text();
+    assert.match(html,/data-template="simple"/);
+    assert.doesNotMatch(html,/class="toc"|class="mobile-contents"|<progress|class="essay-figure"|class="note-figure"|<time /);
+  }
+  await cached("/");
   const brand = "全站页脚更新验证";
   const footer = await fetch(origin+"/admin/api/document",{method:"POST",headers:{origin,cookie,"content-type":"application/json"},
     body:JSON.stringify({name:"footer",revision:0,publish:true,input:{brand,enabled:true}})});
   assert.equal(footer.status,200);
   for (const path of ["/",testArticle,"/about"])
     assert.ok((await (await fetch(origin+path)).text()).includes(brand),path+" should refresh the shared layout");
-  console.log("SEO, pagination, draft, publish, conflict, edit, withdrawal, ISR, layout, history and search passed.");
+  const pageInput=async id=>(await (await fetch(origin+"/admin/api/pages?id="+id,{headers:{cookie}})).json()).initial.draft;
+  async function updatePage(id,revision,input,action) {
+    const response=await fetch(origin+"/admin/api/page",{method:"POST",headers:{origin,cookie,"content-type":"application/json"},
+      body:JSON.stringify({id,revision,input,action})});
+    assert.equal(response.status,200);
+  }
+  const custom="p/friends";
+  const intro={kind:"text",title:"站点推荐",text:"独立写作者的博客"};
+  const content={...await pageInput("new"),title:"友邻名单",navigation:true,before:[intro,{...intro,title:"不公开模块",visible:false}]};
+  await updatePage(custom,0,content,"draft");
+  assert.equal((await fetch(origin+"/"+custom)).status,404);
+  assert.ok(!(await read("/sitemap.xml")).includes("/p/friends"));
+  await updatePage(custom,1,content,"publish");
+  const friends=await read("/p/friends");
+  assert.equal(canonicalUrl(friends),site+"/p/friends");
+  assert.ok(friends.includes(intro.text) && !friends.includes("不公开模块"));
+  await cached("/p/friends");
+  for (const path of ["/","/topics",testArticle,"/sitemap.xml"]) assert.ok((await read(path)).includes("/p/friends"),path);
+  await updatePage(custom,2,{...content,title:"新的友邻名单",navigation:false},"publish");
+  assert.ok(!(await read("/")).includes("/p/friends"));
+  assert.ok((await read("/p/friends")).includes("新的友邻名单"));
+  assert.ok((await read("/sitemap.xml")).includes("/p/friends"));
+  await updatePage(custom,3,null,"withdraw");
+  assert.equal((await fetch(origin+"/p/friends")).status,404);
+  assert.ok(!(await read("/sitemap.xml")).includes("/p/friends"));
+  for (const id of ["archive","topics","search","about"]) {
+    const layout={...await pageInput(id),title:"页面测试"+id,before:[intro],after:[{...intro,title:"底部测试"}],
+      size:6,placeholder:"输入测试关键词",compact:true};
+    await updatePage(id,0,layout,"draft");
+    assert.ok(!(await read("/"+id)).includes(layout.title));
+    await updatePage(id,1,layout,"publish");
+    const html=await read("/"+id);
+    assert.ok(html.includes(layout.title) && html.includes(intro.text) && html.includes("底部测试"),id);
+    if (id==="search") assert.ok(html.includes(layout.placeholder));
+    if (id==="archive" || id==="topics") {
+      assert.equal((html.match(/class="article-card"/g) ?? []).length,6);
+      assert.ok((await read("/"+id+"?page=2")).includes(layout.title));
+    }
+  }
+  console.log("SEO, pagination, draft, publish, conflict, edit, withdrawal, ISR, layout, history, search and pages passed.");
 } catch (error) {
   process.exitCode=1;
   throw error;

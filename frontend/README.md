@@ -1,6 +1,6 @@
 # ARKHEON Web
 
-独立的 Next.js 16 与 React 19 应用。使用 Node.js 24。源码 ZIP 已附空插件注册表。从 Git 检出时先在仓库根目录运行 `npm run setup` 生成注册表。下列命令在前端目录执行。
+独立的 Next.js 16 与 React 19 应用。使用 Node.js 24。源码 ZIP 已附两个可选示例模块的注册表。从 Git 检出时先在仓库根目录运行 `npm run setup` 生成注册表。下列命令在前端目录执行。
 
 ```sh
 npm ci

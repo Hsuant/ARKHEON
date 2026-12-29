@@ -1,5 +1,5 @@
 import { loadIssue } from "../../api/read";
-import Journal from "../../features/home/Journal";
+import ThemeHome from "../../themes/registry";
 import { pageMetadata } from "../../shared/metadata";
 
 export function generateMetadata() {
@@ -7,6 +7,5 @@ export function generateMetadata() {
 }
 
 export default async function Home() {
-  const issue = await loadIssue();
-  return <Journal issue={issue} />;
+  return <ThemeHome issue={await loadIssue()}/>;
 }

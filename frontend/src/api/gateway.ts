@@ -3,9 +3,18 @@ import { revalidatePath } from "next/cache";
 import { articlePath } from "../shared/paths";
 
 function refreshSite(change:string) {
-  if (change.startsWith("article:")) {
+  if (change.startsWith("page:") || change.startsWith("menu:")) {
+    const id=change.slice(5);
+    revalidatePath("/"+id);
+    if (id.startsWith("p/")) revalidatePath("/sitemap.xml");
+    if (change.startsWith("menu:")) revalidatePath("/(site)","layout");
+  } else if (change.startsWith("article:")) {
     for (const id of change.split(":").slice(1)) revalidatePath(articlePath(id));
     for (const path of ["/","/archive","/topics","/search","/sitemap.xml"]) revalidatePath(path);
+  } else if (change==="reading") {
+    revalidatePath("/(site)/articles/[id]","page");
+  } else if (change==="home") {
+    revalidatePath("/");
   } else if (change==="about") {
     revalidatePath("/about");
   } else if (change==="settings") {

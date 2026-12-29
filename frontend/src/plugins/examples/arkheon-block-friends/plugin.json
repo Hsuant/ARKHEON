@@ -1,0 +1,16 @@
+{
+  "id": "arkheon-block-friends",
+  "label": "友链名录",
+  "description": "在首页或独立页面展示朋友的网站、简介与链接。",
+  "kind": "block",
+  "api": 1,
+  "publisher": "ARKHEON",
+  "source": "community",
+  "optional": true,
+  "versions": [
+    "1.1.0"
+  ],
+  "capabilities": [
+    "block.render"
+  ]
+}

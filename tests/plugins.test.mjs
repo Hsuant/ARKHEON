@@ -5,6 +5,28 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { communityPlugins, npmPlugins, pluginFiles } from "../scripts/plugins.mjs";
 import { packages } from "../backend/src/domain/plugins.ts";
+import { blocks } from "../frontend/plugins/registry.ts";
+
+test("local page blocks register lazy TSX entries and only declared data",t=>{
+  const root=mkdtempSync(join(tmpdir(),"arkheon-blocks-"));
+  t.after(()=>rmSync(root,{recursive:true}));
+  const id="local-projects";
+  const dir=join(root,id);
+  mkdirSync(dir);
+  const sample=packages.find(p=>p.id==="arkheon-block-projects");
+  const register=capabilities=>{
+    writeFileSync(join(dir,"plugin.json"),JSON.stringify({...sample,id,capabilities}));
+    return communityPlugins(root,packages);
+  };
+  assert.throws(()=>register(sample.capabilities),/index.tsx/);
+  writeFileSync(join(dir,"index.tsx"),'throw Error("must never execute while registering")');
+  for (const invalid of [["block.articles"],["block.render","scene.render"],["block.render","script"]])
+    assert.throws(()=>register(invalid),/能力/);
+  const files=pluginFiles(packages,register(sample.capabilities),[]);
+  assert.match(files["frontend/plugins/registry.ts"],/articles:true,load:.*community\/local-projects\/index/);
+  for (const pkg of packages.filter(p=>p.kind==="block"))
+    assert.equal(blocks[pkg.id].articles,pkg.capabilities.includes("block.articles"));
+});
 
 test("community packages require matching IDs, a local entry and valid dependencies",t=>{
   const root = mkdtempSync(join(tmpdir(),"arkheon-plugins-"));

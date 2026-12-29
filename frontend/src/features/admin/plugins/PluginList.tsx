@@ -35,7 +35,7 @@ export default function PluginList({data,live,selected,choose,packages,children,
   const query = q.trim().toLowerCase();
   const offers = market.filter(p=>[p.label,p.spec,p.description].join(" ").toLowerCase().includes(query));
   const visible = packages.filter(({id,label,kind,publisher,source})=>{
-    const text = [id,label,publisher,source==="community" ? "社区" : "内置",kind==="scene" ? "场景" : kind==="discussion" ? "读者互动" : "转场"].join(" ").toLowerCase();
+    const text = [id,label,publisher,source==="community" ? "社区" : "内置",kind==="block" ? "页面模块" : kind==="scene" ? "场景" : kind==="discussion" ? "读者互动" : "转场"].join(" ").toLowerCase();
     if (!text.includes(query)) return false;
     if (browsing) return true;
     if (!data[id]) return false;
@@ -78,10 +78,10 @@ export default function PluginList({data,live,selected,choose,packages,children,
     </> : <div className="plugin-filter">
       {["全部","已启用","已禁用"].map(t=><button key={t} aria-pressed={filter===t} onClick={()=>setFilter(t)}>{t}</button>)}
     </div>}
-    {["discussion","scene","motion"].map(kind=>{
+    {["discussion","block","scene","motion"].map(kind=>{
       const items = visible.filter(p=>p.kind===kind && data[p.id]);
       return !!items.length && <section key={kind}>
-        {!browsing && <h2>{kind==="scene" ? "三维场景" : kind==="discussion" ? "读者互动" : "页面转场"}</h2>}
+        {!browsing && <h2>{kind==="block" ? "页面模块" : kind==="scene" ? "三维场景" : kind==="discussion" ? "读者互动" : "页面转场"}</h2>}
         {items.map(item=>{
           const {id,label} = item;
           const current = data[id];
@@ -89,7 +89,7 @@ export default function PluginList({data,live,selected,choose,packages,children,
           return <button className="plugin-entry" key={id} aria-pressed={id===selected.id} onClick={()=>choose(item)}>
             <Glyph id={id}/>
             <span>{label}{changed && <small>未发布</small>}
-              <em>v{current.version}{item.source==="community" && " · 社区"}</em>
+              <em>v{current.remote?.version ?? current.version}{item.source==="community" && " · 社区"}</em>
             </span>
             <span data-on={current.enabled}>{current.enabled ? "已启用" : "已禁用"}</span>
             <Icon name="right" size={15}/>

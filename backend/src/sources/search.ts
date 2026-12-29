@@ -74,7 +74,7 @@ async function searchContents(catalog:ArticleSummary[], query:string, read:(id:s
   return { hits:ranked(hits,terms), incomplete };
 }
 
-export async function searchSite(query:string,params=new URLSearchParams()) {
+export async function searchSite(query:string,params=new URLSearchParams(),size?:number) {
   let issue:ReturnType<typeof remoteIssue>|undefined;
   const readIssue = ()=>issue ??= remoteIssue();
   const catalog = await loadCatalog(readIssue);
@@ -100,12 +100,12 @@ export async function searchSite(query:string,params=new URLSearchParams()) {
   const filters = readFilters(params,options);
   const terms = keywords(query);
   if (hits) {
-    const {items,...page} = paginate(hits.filter(row=>matchesFilters(row,filters)),params);
+    const {items,...page} = paginate(hits.filter(row=>matchesFilters(row,filters)),params,size);
     const ids = new Map(catalog.map(a=>[a.id,a.articleId]));
     return {...page,options,filters,hits:items.map(hit=>({...hit,articleId:ids.get(hit.id) ?? hit.articleId})),incomplete};
   }
   const rows = query ? localResults(catalog,terms) : catalog;
-  const {items,...page} = paginate(rows.filter(row=>matchesFilters(row,filters)),params);
+  const {items,...page} = paginate(rows.filter(row=>matchesFilters(row,filters)),params,size);
   // Fetch full text only for the visible page, even for very common keywords.
   const results = query ? localHits(items,terms) : items.map(row=>({...row,excerpt:row.summary}));
   return {...page,options,filters,hits:results,incomplete:results.length!==items.length};

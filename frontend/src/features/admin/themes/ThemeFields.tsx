@@ -76,11 +76,13 @@ function Typography({data,edit}:Props) {
 
 function Layout({data,edit}:Props) {
   return <>
-    <h3>桌面版式</h3>
-    <div className="theme-options">
-      {["左文右图","左图右文"].map((label,i)=><button key={label} aria-pressed={data.mirror===!!i}
-        onClick={()=>edit(d=>{d.mirror=!!i;})}>{label}</button>)}
-    </div>
+    {data.design==="minimal" ? <p>单栏正文居中排列，首页按模块顺序自然滚动，文章使用简洁单栏。</p> : <>
+      <h3>桌面版式</h3>
+      <div className="theme-options">
+        {["左文右图","左图右文"].map((label,i)=><button key={label} aria-pressed={data.mirror===!!i}
+          onClick={()=>edit(d=>{d.mirror=!!i;})}>{label}</button>)}
+      </div>
+    </>}
     <label>页面边距 <output>{data.margin} vw</output>
       <input type="range" aria-label="页面边距" min="3" max="9" value={data.margin}
         onChange={e=>edit(d=>{d.margin=Number(e.target.value);})}/>
@@ -98,6 +100,7 @@ function Layout({data,edit}:Props) {
 
 export default function ThemeFields({data,edit,catalog,palettes}:Props & {catalog:Options;palettes:Record<string,Palette>}) {
   const [tab,setTab] = useState(0);
+  const minimal = data.design==="minimal";
   function choose(group:Group,id:string) {
     edit(d=>{
       d.defaults[group]=id;
@@ -117,8 +120,7 @@ export default function ThemeFields({data,edit,catalog,palettes}:Props & {catalo
   }
 
   return <>
-    <h1>主题管理</h1>
-    <p>默认主题 · 每套主题独立保留配色</p>
+    <h3>默认配色</h3>
     <div className="theme-presets">
       {catalog.theme.map(({id,label})=>{
         const {paper,ink,blue,gold} = data.colors[id];
@@ -132,7 +134,7 @@ export default function ThemeFields({data,edit,catalog,palettes}:Props & {catalo
       })}
     </div>
     <div className="theme-tabs">
-      {tabs.map((name,i)=><button key={name} aria-pressed={i===tab} onClick={()=>setTab(i)}>{name}</button>)}
+      {tabs.slice(0,minimal ? 3 : 4).map((name,i)=><button key={name} aria-pressed={i===tab} onClick={()=>setTab(i)}>{name}</button>)}
     </div>
     <div className="theme-panel">
       {tab===0 ? <PaletteFields palettes={palettes} data={data} edit={edit}/> :
@@ -154,7 +156,7 @@ export default function ThemeFields({data,edit,catalog,palettes}:Props & {catalo
     <details className="theme-policy">
       <summary>读者可选范围</summary>
       <p>保留范围内的个人偏好。默认项始终启用。</p>
-      {availability("theme")}{availability("scene")}{availability("motion")}
+      {availability("theme")}{!minimal && <>{availability("scene")}{availability("motion")}</>}
     </details>
   </>;
 }

@@ -1,11 +1,26 @@
+import type { Offer, RepositoryState, Extension } from "../contracts/community";
+import type { ThemeInfo, ThemeConfig } from "../contracts/theme";
 import { ApiError, request } from "./response.ts";
 import type { PostVersion, Draft, Manuscript, PostAction, PostRow, PostPage } from "../models/manuscript";
 import type { Documents, DocumentName } from "../contracts/documents";
+import type { PageConfig, PageSnapshot } from "../contracts/pages";
 
 function submit<T>(resource:string,body:unknown) {
   return request<T>("/admin/api/"+resource,{
     method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body),
   });
+}
+
+export function communityOffers() {
+  return submit<{offers:Offer[];state:RepositoryState}>("community",{action:"list",revision:0});
+}
+
+export function changeExtension(action:"install"|"update"|"remove",entry:Extension,revision:number,sha256?:string) {
+  return submit<RepositoryState>("community",{action,id:entry.id,kind:entry.kind,revision,sha256});
+}
+
+export function importTheme(input:unknown) {
+  return submit<{info:ThemeInfo;profile:ThemeConfig}>("themepack",{revision:0,input});
 }
 
 export function changeNpm(action:"install"|"update"|"remove",spec:string,revision:number) {
@@ -16,7 +31,7 @@ export async function login(_:string,form:FormData) {
   try {
     await request("/admin/api/login",{method:"POST",body:form});
     const tab = String(form.get("tab"));
-    location.assign(["plugins","themes","media","articles","comments","settings"].includes(tab) ? "/admin/"+tab :
+    location.assign(["pages","reading","home","plugins","themes","community","media","articles","comments","settings"].includes(tab) ? "/admin/"+tab :
       ["blocks","profile","footer"].includes(tab) ? "/admin?tab="+tab : "/admin");
     return "";
   } catch (err) { return err instanceof ApiError ? err.message : "登录失败，请检查网络连接。"; }
@@ -33,6 +48,10 @@ export async function logout() {
 
 export function save<K extends DocumentName>(name:K,revision:number,input:Documents[K],publish:boolean) {
   return submit<{revision:number;savedAt:number}>("document",{name,revision,input,publish});
+}
+
+export function writePage(id:string,revision:number,input:PageConfig,action:"draft"|"publish"|"withdraw") {
+  return submit<PageSnapshot>("page",{id,revision,input,action});
 }
 
 export function listPosts(params:URLSearchParams,signal:AbortSignal) {

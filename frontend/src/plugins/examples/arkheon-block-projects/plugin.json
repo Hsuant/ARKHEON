@@ -1,0 +1,17 @@
+{
+  "id": "arkheon-block-projects",
+  "label": "项目手记",
+  "description": "从本期公开文章中选取前三篇展示项目进展，可用条目指定项目。",
+  "kind": "block",
+  "api": 1,
+  "publisher": "ARKHEON",
+  "source": "community",
+  "optional": true,
+  "versions": [
+    "1.1.0"
+  ],
+  "capabilities": [
+    "block.render",
+    "block.articles"
+  ]
+}

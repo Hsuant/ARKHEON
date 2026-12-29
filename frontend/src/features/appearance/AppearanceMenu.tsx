@@ -5,10 +5,11 @@ import { colorStyle } from "./tokens";
 import { fields } from "../../models/appearance";
 import "./appearance.css";
 
-const names = { theme:"页面主题", scene:"3D 主体", motion:"页面动效" };
+const names = { theme:"页面配色", scene:"3D 主体", motion:"页面动效" };
 
 export default function AppearanceMenu() {
   const { config, preview, policy, settings, change, loading, notice } = useAppearance();
+  const minimal = config.design==="minimal";
   return <>
     <button disabled={preview} className="appearance-trigger" popoverTarget="appearance" aria-label="外观设置" title="外观设置">
       <svg width="21" height="21" viewBox="0 0 24 24" aria-hidden="true">
@@ -22,7 +23,7 @@ export default function AppearanceMenu() {
         <h2>外观设置</h2>
         <button popoverTarget="appearance" popoverTargetAction="hide" aria-label="关闭外观设置">×</button>
       </header>
-      {fields.map(key=>key==="motion" && !config.animated ? null : <fieldset key={key} disabled={loading}>
+      {fields.map(key=>minimal && key!=="theme" || key==="motion" && !config.animated ? null : <fieldset key={key} disabled={loading}>
         <legend>{names[key]}</legend>
         <div className="choices">
           {policy.options[key].map(({id,label})=>
@@ -32,7 +33,7 @@ export default function AppearanceMenu() {
             </button>)}
         </div>
       </fieldset>)}
-      {config.animated ? <p className="reduced-note">系统已减弱动态效果，当前使用静态图版。</p> :
+      {minimal ? null : config.animated ? <p className="reduced-note">系统已减弱动态效果，当前使用静态图版。</p> :
         <p>站点已关闭动态效果，当前使用静态图版。</p>}
       <footer>
         <span role="status">{loading ? "正在加载…" : notice || "自动保存到此浏览器"}</span>

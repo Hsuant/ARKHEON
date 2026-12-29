@@ -1,3 +1,4 @@
+import { community, repositoryState } from "../services/community.ts";
 import { configured } from "../services/authService.ts";
 import { changePackage, marketCatalog, npmError, pluginModule, runtimePackages } from "../services/npmPlugins.ts";
 import { signedIn, external } from "./access.ts";
@@ -5,16 +6,24 @@ import { login, logout } from "./account.ts";
 import { writePost } from "./posts.ts";
 import { postHistory, historicalDraft, readDraft, externalArticles, postPage } from "../services/articlesService.ts";
 import { RevisionConflict } from "../domain/conflict.ts";
-import { commit, defaultSettings, edition, published, previousPlugins } from "../services/documentsService.ts";
+import { commit, defaultSettings, readingSettings, edition, published, previousPlugins } from "../services/documentsService.ts";
 import { initialProfile } from "../sources/about.ts";
 import { loadAppearance } from "../sources/appearance.ts";
-import { loadIssue, summary } from "../sources/source.ts";
+import { loadCatalog } from "../sources/source.ts";
+import { homeIssue } from "../sources/home.ts";
+import { initialReading } from "../contracts/reading.ts";
+import { initialHome } from "../contracts/home.ts";
 import { palettes } from "../domain/palettes.ts";
 import { initialPlugins, packages, releases, install } from "../domain/plugins.ts";
-import { availableTheme, defaultTheme, pluginCatalog } from "../domain/theme.ts";
+import { parseThemePack, themeLibrary, defaultTheme, pluginCatalog } from "../domain/theme.ts";
 import { footerConfig } from "../domain/footerConfig.ts";
 import { dashboard } from "../stats/dashboard.ts";
 import { commentsEnabled, reviewComments, moderateComment } from "./comments.ts";
+import { customPage, fixedPages, pageDefaults } from "../contracts/pages.ts";
+import { customPages, pageEdition, pageLinks } from "../storage/pages.ts";
+import { activeBlocks } from "../services/blocks.ts";
+import { savePage } from "../services/pages.ts";
+import { site } from "./site.ts";
 
 const json = (value:unknown,status=200)=>Response.json(value,{status,headers:{"Cache-Control":"private, no-store"}});
 const denied = ()=>json({error:"登录已过期，请在新标签页重新登录后重试。"},401);
@@ -27,6 +36,19 @@ export async function adminRead(request:Request,resource:string,params:URLSearch
   if (!signedIn(request)) return denied();
   const id = params.get("id");
   switch (resource) {
+    case "community": return json(repositoryState());
+    case "pages": {
+      const key = id && (customPage(id) || Object.hasOwn(fixedPages,id) || id==="new") ? id : "topics";
+      const {config,plugins,policy}=await loadAppearance();
+      const initial=key==="new" ? {draft:pageDefaults(key),published:null,revision:0} : pageEdition(key);
+      return json({id:key,initial,pages:customPages(),blocks:activeBlocks(),theme:{...config,defaults:policy.defaults},plugins});
+    }
+    case "pagepreview": {
+      const size=Number(params.get("size"));
+      if (!id || !Object.hasOwn(fixedPages,id) || !Number.isInteger(size) || size<1 || size>48) return json(null,400);
+      return site(request,id==="topics" || id==="archive" ? "catalog" : id,
+        {size,priority:(params.get("priority") ?? "").slice(0,600)});
+    }
     case "module": return pluginModule(id,true);
     case "dashboard": return json(await dashboard(Number(params.get("days"))));
     case "comments": return reviewComments(params);
@@ -35,7 +57,7 @@ export async function adminRead(request:Request,resource:string,params:URLSearch
       footer:edition("footer",{...footerConfig({})!,enabled:true}),
       remote:{about:external("about"),footer:external("footer")}});
     case "articles": return json(externalArticles() ? {initial:null} :
-      {initial:postPage(params),opened:id ? readDraft(id) ?? undefined : undefined});
+      {initial:postPage(params),reading:readingSettings(),opened:id ? readDraft(id) ?? undefined : undefined});
     case "post": return json(!externalArticles() && id ? readDraft(id) : null);
     case "history": {
       if (externalArticles() || !id) return json({error:"无法访问文章历史。"},404);
@@ -45,25 +67,34 @@ export async function adminRead(request:Request,resource:string,params:URLSearch
       const draft = historicalDraft(id,revision);
       return draft ? json(draft) : json({error:"此版本已过期，请刷新列表。"},404);
     }
+    case "reading": {
+      const {config,plugins,policy} = await loadAppearance();
+      return json({initial:edition("reading",initialReading),theme:{...config,defaults:policy.defaults},plugins});
+    }
+    case "home": {
+      const [{policy,config,plugins},articles] = await Promise.all([loadAppearance(),loadCatalog()]);
+      return json({initial:edition("home",initialHome),blocks:activeBlocks(),theme:{...config,defaults:policy.defaults},plugins,articles});
+    }
     case "themes": {
       const plugins = published("plugins") ?? initialPlugins;
       const state = edition("theme",defaultTheme(plugins));
-      return json({plugins,catalog:pluginCatalog(plugins),palettes,initial:{...state,draft:availableTheme(state.draft,plugins),
-        published:availableTheme(state.published,plugins)},remote:external("theme")});
+      return json({plugins,catalog:pluginCatalog(plugins),palettes,reading:published("reading") ?? initialReading,
+        initial:{...state,draft:themeLibrary(state.draft,plugins),published:themeLibrary(state.published,plugins)},remote:external("theme")});
     }
     case "plugins": {
       const {policy,config} = await loadAppearance();
       const enabled = {...config.enabled};
       for (const key of ["theme","scene","motion"] as const) enabled[key] = policy.options[key].map(p=>p.id);
       const rollback = previousPlugins();
-      const previous = rollback && Object.keys(rollback).every(id=>packages.some(p=>p.id===id)) ? rollback : undefined;
+      const initial=edition("plugins",initialPlugins);
+      const previous = rollback && Object.keys(rollback).every(id=>rollback[id].remote || packages.some(p=>p.id===id)) ? rollback : undefined;
       const npm = runtimePackages();
-      return json({packages,releases,npm,npmError,...marketCatalog(npm),previous,initial:edition("plugins",initialPlugins),theme:{...config,enabled,defaults:policy.defaults}});
+      return json({packages,releases,npm,npmError,...marketCatalog(npm),previous,initial,theme:{...config,enabled,defaults:policy.defaults}});
     }
     case "preview": {
-      const issue = await loadIssue();
+      const issue = await homeIssue();
       const catalog = pluginCatalog(Object.fromEntries(packages.map(p=>[p.id,install(p.versions[0])])));
-      return json({catalog,issue:{...issue,articles:issue.articles.map(summary)}});
+      return json({catalog,issue,pages:pageLinks().filter(p=>p.navigation)});
     }
     default: return json(null,404);
   }
@@ -79,13 +110,21 @@ export async function adminWrite(resource:string,request:Request) {
     return json({error:"请求格式无效。"},400);
   const {name,revision,input,publish} = body;
   try {
+    if (resource==="community") return json(await community(body));
+    if (resource==="themepack") return json(parseThemePack(input,published("plugins")));
+    if (resource==="page") {
+      const {snapshot,menuChanged}=savePage(body.id,revision,input,body.action);
+      const response=json(snapshot);
+      if (body.action!=="draft") response.headers.set("X-Arkheon-Changed",(menuChanged ? "menu:" : "page:")+body.id);
+      return response;
+    }
     if (resource==="npm") {
       const response = json(await changePackage(body.action,body.spec,revision));
       response.headers.set("X-Arkheon-Changed","plugins");
       return response;
     }
     if (resource==="document") {
-      if (!["about","footer","theme","plugins","settings"].includes(name) || typeof publish!=="boolean")
+      if (!["reading","home","about","footer","theme","plugins","settings"].includes(name) || typeof publish!=="boolean")
         return json({error:"无效的保存请求。"},400);
       if (external(name)) return json({error:"当前模块由外部接口管理。"},403);
       // Older editors serialized the document separately.

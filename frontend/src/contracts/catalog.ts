@@ -55,13 +55,13 @@ export type CatalogPage<T> = PageInfo & {
 };
 
 export const pageSize = 24;
-export function pageInfo(total:number,params:URLSearchParams) {
-  const pages = Math.max(1,Math.ceil(total/pageSize));
+export function pageInfo(total:number,params:URLSearchParams,size=pageSize) {
+  const pages = Math.max(1,Math.ceil(total/size));
   const page = Math.min(pages,Math.max(1,Math.floor(Number(params.get("page"))) || 1));
   return {page,pages,total};
 }
 
-export function paginate<T>(rows:T[],params:URLSearchParams) {
-  const info = pageInfo(rows.length,params);
-  return {...info,items:rows.slice((info.page-1)*pageSize,info.page*pageSize)};
+export function paginate<T>(rows:T[],params:URLSearchParams,size=pageSize) {
+  const info = pageInfo(rows.length,params,size);
+  return {...info,items:rows.slice((info.page-1)*size,info.page*size)};
 }

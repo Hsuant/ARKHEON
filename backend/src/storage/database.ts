@@ -67,6 +67,10 @@ export function database() {
       PRIMARY KEY(owner,ownerId,version,slot,mediaId)
     );
     CREATE INDEX IF NOT EXISTS media_usage ON media_refs(mediaId,version);
+    CREATE TABLE IF NOT EXISTS pages (
+      id TEXT PRIMARY KEY, draft TEXT NOT NULL, published TEXT, revision INTEGER NOT NULL,
+      savedAt INTEGER NOT NULL, publishedAt INTEGER
+    );
     CREATE TABLE IF NOT EXISTS traffic (
       day TEXT NOT NULL, target TEXT NOT NULL, source TEXT NOT NULL, views INTEGER NOT NULL,
       sessions INTEGER NOT NULL, PRIMARY KEY(day,target,source)

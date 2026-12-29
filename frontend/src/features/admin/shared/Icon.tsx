@@ -1,4 +1,7 @@
 const paths = {
+  pages:"M7 3h13v14H7zM4 7v14h12M10 7h7M10 11h5",
+  reading:"M3 4h7l2 2 2-2h7v15h-7l-2 2-2-2H3zM12 6v15",
+  home:"M3 10L12 3l9 7v11H3zM9 21v-8h6v8",
   comments:"M3 4h18v13H10l-5 4v-4H3zM7 9h10m-10 4h6",
   dashboard:"M3 3h7v10H3zM14 3h7v6h-7zM3 17h7v4H3zM14 13h7v8h-7z",
   themes:"M12 3a9 9 0 1 0 0 18c3 0 1-3 1-4a2 2 0 0 1 2-2h3c5 0 4-12-6-12ZM7 11h.3m2-4h.3m4 0h.3m3 4h.3",
@@ -15,6 +18,7 @@ const paths = {
   image:"M3 4h18v16H3zM3 16l6-6 5 5 3-3 4 4M17 8h.1",
   profile:"M20 21v-2a5 5 0 0 0-5-5H9a5 5 0 0 0-5 5v2 M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0",
   blocks:"M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z",
+  community:"M4 4h16l2 6H2zM4 10v10h16V10M9 20v-6h6v6M8 4l-1 6m9-6 1 6",
   plugins:"M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM17 14v7m-3-3.5h7",
   footer:"M3 4h18v16H3zM3 14h18M7 17h3",
   link:"M14 4h6v6M20 4 10 14M10 5H4v15h15v-6",
@@ -29,10 +33,10 @@ const paths = {
   trash:"M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7M14 10v7",
   expand:"M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5",
   reset:"M4 10a8 8 0 1 1 1 7M4 4v6h6",
-  logo:"M12 2 23 8l-11 6L1 8zM1 12l11 6 11-6M1 16l11 6 11-6",
 };
-export type IconName = keyof typeof paths;
+export type IconName = keyof typeof paths | "logo";
 export default function Icon({name,size=18}:{name:IconName;size?:number}) {
+  if (name==="logo") return <img src="/icon.svg" width={size} height={size} alt=""/>;
   return <svg width={size} height={size} viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.6"
     fill="none" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={paths[name]}/></svg>;
 }

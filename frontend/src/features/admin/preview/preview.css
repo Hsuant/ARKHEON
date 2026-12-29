@@ -8,7 +8,9 @@
 .theme-proof header>div button { width:40px; min-height:31px; border-radius:6px; }
 .theme-proof header>div [aria-pressed=true] { background:white; color:var(--blue); box-shadow:0 1px 4px #24335015; }
 .theme-proof header strong { font-weight:500; }
-.theme-proof footer { font-size:13px; }
+.theme-proof footer { font-size:13px; overflow-x:auto; white-space:nowrap; }
+.theme-proof footer button { flex:none; }
+.studio .theme-proof footer select { flex:none; width:auto; padding:7px 9px; background:white; border-radius:6px; cursor:pointer; }
 .theme-proof footer span { margin-right:auto; font-variant-numeric:tabular-nums; }
 .theme-stage { position:relative; overflow:hidden; min-height:0; }
 .theme-stage>div {

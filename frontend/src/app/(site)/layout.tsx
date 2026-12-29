@@ -10,13 +10,13 @@ import "../globals.css";
 export const revalidate = 300;
 
 export default async function Layout({ children }: { children: React.ReactNode }) {
-  const { policy, config, plugins, footer } = await loadLayout();
+  const { policy, config, plugins, footer, pages } = await loadLayout();
   const settings = policy.defaults;
-  return <html lang="zh-CN" data-theme={settings.theme} data-scene={settings.scene} data-static={!config.animated || undefined}>
+  return <html lang="zh-CN" data-design={config.design} data-theme={settings.theme} data-scene={settings.scene} data-static={!config.animated || undefined}>
     <link rel="stylesheet" href="/appearance.css" precedence="appearance"/>
     <body id="top">
       <Tracker/>
-      <Experience plugins={plugins} config={config} policy={policy}>{children}</Experience>
+      <Experience plugins={plugins} config={config} policy={policy} pages={pages}>{children}</Experience>
       {footer && <SiteFooter content={footer}/>}
     </body>
   </html>;

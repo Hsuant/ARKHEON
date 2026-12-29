@@ -8,6 +8,16 @@
 .theme-settings .theme-panel p[data-low=true] { color:#a03b1b; }
 .studio .theme-settings h1 { font-size:29px; }
 .studio .theme-settings h1+p { margin:7px 0 20px; }
+.theme-pack-actions { display:flex; flex-wrap:wrap; gap:12px; margin:14px 0; }
+.design-options { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:22px; overflow-wrap:anywhere; }
+.studio .design-options button {
+  display:grid; justify-items:start; justify-content:stretch; gap:4px; padding:12px;
+  border:1px solid var(--line); border-radius:9px; font-size:13px;
+}
+.design-options strong { display:flex; align-items:center; justify-content:space-between; font-size:16px; width:100%; }
+.design-options span { color:var(--quiet); font-weight:400; font-size:12px; }
+.design-options button[aria-pressed=true] { border-color:var(--blue); background:#f1f6fc; box-shadow:0 0 0 1px var(--blue); }
+.design-options+h3 { margin-bottom:10px; font-size:14px; }
 .theme-presets { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; }
 .studio .theme-presets button {
   border:1px solid var(--line); flex-wrap:wrap; align-content:start; gap:6px; padding:4px 4px 8px;

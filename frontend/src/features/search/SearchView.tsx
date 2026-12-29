@@ -12,6 +12,7 @@ import { FilterBar } from "../../shared/filters/FilterBar";
 import { useListing } from "../../shared/filters/useListing";
 import { filterQuery, type CatalogPage, type Filters } from "../../shared/filters/filters";
 import type { SearchHit } from "../../contracts/match";
+import type { PageConfig } from "../../contracts/pages";
 import "./search.css";
 
 function searchParams(query:string, filters:Filters) {
@@ -20,7 +21,7 @@ function searchParams(query:string, filters:Filters) {
   return params.size ? "?"+params : "";
 }
 
-type Results = Omit<CatalogPage<SearchHit>,"items"> & {hits:SearchHit[];incomplete:boolean};
+type Results = Omit<CatalogPage<SearchHit>,"items"> & {hits:SearchHit[];incomplete:boolean;layout:PageConfig};
 
 export default function SearchView({initial}:{initial:Results}) {
   const {observer,data,query,error,pending} = useListing("search",initial);
@@ -45,14 +46,14 @@ export default function SearchView({initial}:{initial:Results}) {
     submit(value,next);
   }
 
-  return <IndexLayout view="search" suffix={selected ? "?"+selected : ""}>
+  return <IndexLayout view="search" suffix={selected ? "?"+selected : ""} layout={data.layout} tags={options.tags}>
     {observer}
     <form className="search-form" role="search" onSubmit={event=>{
       event.preventDefault();
       submit(input.current!.value);
     }}>
       <input id="query" ref={input} type="search" name="q" maxLength={queryLimit} aria-label="全站搜索" defaultValue={query}
-        placeholder="搜索标题、正文与旁注" autoComplete="off"
+        placeholder={data.layout.placeholder} autoComplete="off"
         onChange={e=>{
           window.clearTimeout(timer.current);
           if (!(e.nativeEvent as InputEvent).isComposing)
@@ -66,7 +67,7 @@ export default function SearchView({initial}:{initial:Results}) {
       </button>
     </form>
     {error && <p role="alert">{error}</p>}
-    <FilterBar options={options} filters={filters} count={total} change={change}/>
+    {(data.layout.filters || selected) && <FilterBar options={options} filters={filters} count={total} change={change}/>}
     <section className="search-results" aria-busy={pending} aria-label="搜索结果">
       <div className="search-status" aria-live="polite">
         {pending ? "正在搜索…" : query ? "“"+query+"” 的搜索结果" : "全部文章"}
@@ -80,7 +81,7 @@ export default function SearchView({initial}:{initial:Results}) {
           <time dateTime={hit.date}>{hit.date}</time>
         </div>
         <h2><Highlight text={hit.title} query={query}/></h2>
-        <p><Highlight text={hit.excerpt} query={query}/></p>
+        {!data.layout.compact && <p><Highlight text={hit.excerpt} query={query}/></p>}
         <div className="hit-meta">
           <Highlight text={[hit.author,hit.category,...(hit.tags ?? []).map(tag=>"#"+tag)].filter(Boolean).join("　")} query={query}/>
         </div>

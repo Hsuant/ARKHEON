@@ -1,6 +1,6 @@
 import { filterLimit, nameLimit, pageSize, textLimit, wordLimit } from "../contracts/comments.ts";
 import { parseWords } from "../domain/commentFilter.ts";
-import { published } from "../services/documentsService.ts";
+import { published, readingSettings } from "../services/documentsService.ts";
 import { loadPublicArticle } from "../sources/source.ts";
 import { discussion, moderate, ownerReply, replies, replyArticle, reviewQueue, saveFilter, submitComment } from "../storage/comments.ts";
 import { signedIn } from "./access.ts";
@@ -42,7 +42,7 @@ export async function publicComments(request:Request,params:URLSearchParams) {
   if (request.method==="POST" && !json(request)) return error(415,"请以 JSON 格式提交。");
   const body = request.method==="POST" ? await request.json().catch(()=>null) : null;
   const article = await loadPublicArticle(key);
-  if (!article?.articleId || !commentsEnabled()) return unavailable();
+  if (!article?.articleId || !commentsEnabled() || !readingSettings(article).comments) return unavailable();
   const id = article.articleId;
   if (request.method!=="POST") {
     if (params.has("parent")) {
@@ -100,7 +100,8 @@ export async function moderateComment(request:Request) {
     if (!text) return error(422,textError);
     const article = replyArticle(body.id);
     if (!article) return error(409,"只能回复仍存在的读者留言。");
-    if ((await loadPublicArticle(article))?.articleId!==article || !commentsEnabled()) return unavailable();
+    const target = await loadPublicArticle(article);
+    if (target?.articleId!==article || !commentsEnabled() || !readingSettings(target).comments) return unavailable();
     if (!signedIn(request)) return error(401,"登录已过期，请重新登录。");
     const result = ownerReply(body.id,body.revision,article,text);
     if (result==="filtered") return error(422,"回复包含自定义敏感词，请修改后重试。");

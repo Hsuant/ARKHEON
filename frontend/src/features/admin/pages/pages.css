@@ -1,0 +1,11 @@
+.pages-studio .page-core { padding:20px 0; border-block:1px solid var(--line); }
+.pages-studio .theme-settings h3 { font:600 18px/1.5 var(--song); }
+.pages-studio .page-core small { float:right; font:13px/2 var(--sans); color:var(--quiet); }
+.pages-studio .page-modules>h3 { margin:6px 0 12px; }
+.pages-studio .theme-settings .row select { margin:0; }
+.pages-studio .theme-settings .row .field { overflow:hidden; }
+.pages-studio .row .insert { flex:none; }
+.pages-studio .page-actions { display:flex; flex-wrap:wrap; gap:12px; color:var(--quiet); }
+.pages-studio .theme-settings a { color:var(--blue); }
+.pages-studio .theme-settings .row>span { overflow-wrap:anywhere; }
+.pages-studio .fields .pair { display:grid; grid-template-columns:1fr 1fr; }

@@ -1,0 +1,10 @@
+.home-studio .summary small { font:12px var(--sans); margin-top:4px; }
+.home-studio .block-editor>.row { gap:6px; }
+.home-studio .summary { gap:7px; }
+.home-studio .summary[aria-expanded=true],.home-studio .copy-block { color:var(--blue); }
+.home-studio .fields { gap:14px; }
+.home-studio .copy-block { margin:12px 0; font-size:13px; }
+.home-studio .tools { border-top:1px solid var(--line); padding-top:16px; }
+.home-studio .tools select { margin:0; }
+.home-studio .theme-settings [role=alert] { color:#9b361b; position:sticky; top:0; background:white; padding:8px 0; z-index:1; }
+.home-studio .block-editor { scroll-margin-top:var(--bar-height); }

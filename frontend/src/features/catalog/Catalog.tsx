@@ -4,13 +4,14 @@ import IndexLayout from "../../shared/IndexLayout";
 import { useRouter } from "next/navigation";
 import Pagination from "../../shared/Pagination";
 import type { ArticleSummary } from "../../contracts/article";
+import type { PageConfig } from "../../contracts/pages";
 import { filterQuery, type CatalogPage, type CatalogView, type Filters } from "../../shared/filters/filters";
 import { FilterBar } from "../../shared/filters/FilterBar";
 import { useListing } from "../../shared/filters/useListing";
 import ArticleCard from "./ArticleCard";
 import "./catalog.css";
 
-type Props = { view:CatalogView; data:CatalogPage<ArticleSummary> & {sizes:Record<string,number>} };
+type Props = { view:CatalogView; data:CatalogPage<ArticleSummary> & {sizes:Record<string,number>;layout:PageConfig} };
 
 export default function Catalog({ view, data:initial }:Props) {
   const {observer,data,pending,error} = useListing(view,initial);
@@ -32,16 +33,16 @@ export default function Catalog({ view, data:initial }:Props) {
     router.replace("/"+view+(search ? "?"+search : ""),{scroll:false});
   }
 
-  return <IndexLayout view={view} suffix={suffix}>
+  return <IndexLayout view={view} suffix={suffix} layout={data.layout} tags={options.tags}>
         {observer}
         {pending && <p role="status">正在筛选…</p>}
         {error && <p role="alert">{error}</p>}
-        <FilterBar options={options} filters={filters} count={count} change={change}/>
+        {(data.layout.filters || query) && <FilterBar options={options} filters={filters} count={count} change={change}/>}
         {Array.from(groups,([label,items]) =>
           <section className="catalog-group" key={label}>
             <h2>{label}<small>{sizes[label]} 篇</small></h2>
             <div className="catalog-cards">
-              {items.map(a => <ArticleCard key={a.id} article={a} from={from} illustrated={topics} />)}
+              {items.map(a => <ArticleCard key={a.id} article={a} from={from} illustrated={topics && !data.layout.compact} />)}
             </div>
           </section>)}
         {!count && <div className="catalog-empty">

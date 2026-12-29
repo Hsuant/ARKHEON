@@ -25,13 +25,17 @@
 | 路径 | 响应 |
 | --- | --- |
 | /healthz | `{ok:true}`，进程存活检查 |
-| /api/site/layout | policy、saved、config、plugins、footer。已启用选项、读者偏好、显示配置、插件和页脚 |
+| /api/site/layout | policy、saved、config、plugins、name（当前主题名称）、footer、pages。pages 仅包含选择在导航显示的已发布页面 |
+| /api/site/pages | 用于站点地图的已发布自定义页面 ID 数组，含不显示在导航的页面 |
+| /api/site/page?id=p/friends | 自定义页面公开配置，过滤隐藏模块。未发布或无效地址返回 null |
 | /api/site/plugin?id=paper | 仅返回已发布且启用的运行时插件 JS，其他情况返回 404。禁止缓存 |
-| /api/site/issue | 本期信息，articles 为摘要数组 |
+| /api/site/blockarticles | 数据模块按需读取本期前六篇公开文章摘要 |
+| /api/site/issue | 本期信息，articles 为摘要数组，home.blocks 为已发布的可见模块，picks 为本期之外的指定选读摘要 |
 | /api/site/settings | 已发布的站点设置 `{domain,idMethod?}`，默认域名为 `blog.example` |
 | /api/site/sitemap | 公开目录中的全部文章 ID 数组，不分页 |
 | /api/site/catalog | `{items,sizes,options,filters,page,pages,total}`。`view=archive` 按年分组，`view=topics` 按专题分组。sizes 为当前页所在组的完整计数 |
-| /api/site/article?id=文章ID | 按 articleId 获取文章及 chapters，兼容旧版网址标识，未找到返回 null |
+| /api/site/article?id=文章ID | 按 articleId 获取文章、chapters 和合并后的 presentation，兼容旧版网址标识，未找到返回 null |
+| /api/site/readinglinks?id=文章ID | 按文章配置返回 related、previous、next。只包含已发布文章的公开 ID 和标题 |
 | /api/site/about | 公开资料及可见板块 |
 | /api/site/search?q=词 | `{hits,incomplete,options,filters,page,pages,total}`。命中结果含 excerpt 和可选章节定位 |
 | /api/issue、/api/about、/api/footer | 本地完整刊物、公开资料、页脚 |
@@ -39,7 +43,7 @@
 | /api/articles/{id} | 本地文章，缺失时返回 404 |
 | /api/covers/{id}、/api/media/{id} | WebP。媒体支持 `?size=thumb`，未发布或未被线上内容引用时不可公开读取 |
 
-站点目录和搜索接受 `page`、`date`、`category` 和重复的 `tag`。先筛选，再按每页 24 篇返回结果。页码从 1 开始，超过范围时回到最后一页。options 含 dates、categories、tags，filters 返回生效条件。搜索 q 最长 512 个 UTF-16 代码单元，禁止空字符。兼容接口 `/api/catalog` 和 `/api/search` 仍返回完整数组。
+站点目录、搜索和关于接口还返回 `layout`，包含已发布的页面设置与可见模块。站点目录和搜索接受 `page`、`date`、`category` 和重复的 `tag`。先筛选，再按各页已发布的分页数量返回结果，默认每页 24 篇。页码从 1 开始，超过范围时回到最后一页。options 含 dates、categories、tags，filters 返回生效条件。搜索 q 最长 512 个 UTF-16 代码单元，禁止空字符。兼容接口 `/api/catalog` 和 `/api/search` 仍返回完整数组。
 
 `POST /api/traffic` 最多 512 字节。示例请求如下。
 
@@ -83,7 +87,12 @@
 | settings | 站点域名与文章 ID 生成方式的编辑快照，含 draft、published、revision、savedAt 和 publishedAt |
 | articles?id=标识 | initial 为 `{items,counts,options,page,pages,total}`，可选 opened 稿件。支持 q、category、page 和 state（0 全部、1 草稿、2 已发布、3 有修改）。counts 依此顺序返回全库计数，options 含 category、topic、tags。外部内容模式下 initial 为 null |
 | post?id=标识 | 单篇稿件，包含 data、articleId、revision、live、changed、savedAt |
-| themes | initial 快照、plugins、catalog、palettes、remote |
+| home | 首页配置快照 initial、theme、plugins、已启用的社区模块 blocks、可选的已发布文章 articles |
+| community | 仓库主机 host、草稿中安装的扩展 installed、本地插件标识 reserved、themeRevision、pluginRevision 和外观托管标记 externalTheme |
+| reading | 文章模板配置快照 initial、theme、plugins |
+| pages?id=archive | 页面快照 initial、当前页面 id、自定义页面列表 pages、theme、plugins、已启用的社区模块 blocks。新建用 id=new |
+| pagepreview | 按 id、view、size 和 priority 为内置页面提供预览内容，不修改公开配置 |
+| themes | initial 快照、plugins、catalog、palettes、reading（已发布的阅读模板）、remote |
 | plugins | initial 快照、theme、packages、releases、npm（id、name、version 列表）、npmError 和 market（尚未下载的推荐包，每项含 label、description、spec）。站点推荐配置无效时返回 marketError |
 | module?id=paper | 管理员预览用的运行时插件 JS，可加载尚未发布的包 |
 | preview | 仅管理员可用的 issue 与 catalog |
@@ -99,11 +108,24 @@
 | login | 表单 username、password，支持 multipart 或 URL 编码 | `{ok:true}` 及 Set-Cookie |
 | logout | 空对象 `{}` | 撤销当前会话并清除 Cookie |
 | document | name、revision、publish、input | revision、savedAt |
+| page | id、revision、action、input | draft、published、revision |
 | post | data、revision、action | 保存状态 state 及单条文章摘要 item |
 
 管理员可 POST `/admin/api/npm`，JSON 体如 `{"action":"install","spec":"@example/paper@1.0.0","revision":0}`，上限 1024 字节。revision 取 plugins.initial.revision。install 加入草稿，update 替换当前包，remove 删除包及配置。仅接受包名和可选完整版本号。安装或更新返回 id 和 version，卸载返回空对象。并发版本冲突返回 409，包校验失败返回 422。
 
-document 的 name 可选 about、footer、theme、plugins、settings。input 为该资源的完整草稿对象，旧版编辑器序列化后的 JSON 字符串仍可读取。settings 接受 `{"domain":"blog.example","idMethod":"uuid"}`，使用小写域名，不含协议、端口和路径。idMethod 可选 uuid（默认）、sequence、sha256，仅影响首次保存的新稿。服务端分配独立的字符串 articleId，用于公开链接和站点地图。原有 id 继续用于旧链接跳转和稿件读写。publish 为 false 仅保存草稿，true 同步更新线上版本。例如保存个人资料草稿。
+首页配置使用 `{schemaVersion:1,blocks:[...]}`，数组顺序即展示顺序。模块字段和默认值见 [home.ts](../src/contracts/home.ts)。
+
+页面通过 `POST /admin/api/page` 保存。id 为 archive、topics、search、about 或 `p/<slug>`。首次请求 revision 为 0，之后使用响应中的版本号。action 为 draft、publish 或 withdraw，最后一项仅适用于已发布的自定义页并保留已保存草稿。input 为 [PageConfig](../src/contracts/pages.ts)，before 和 after 分别保存顶部和底部模块，自定义页只用 before。地址冲突或过期版本返回 409。
+
+管理员 POST `/admin/api/themepack`，请求体含 `revision`（填 0）和 `input`（主题包对象）。接口校验 JSON，返回 `info` 与 `profile`，保存与发布仍通过 `/admin/api/document` 完成。参见[扩展规范](../../docs/extensions.md)。
+
+管理员 POST `/admin/api/community`，提交 `{"action":"list","revision":0}` 获取仓库条目 `offers` 和本地状态 `state`。安装、更新和卸载的 action 分别为 `install`、`update`、`remove`，附带 `kind`、`id` 及对应的主题或插件 `revision`。安装和更新还要附带列表中的 `sha256`。成功后返回最新本地状态，只更新草稿。版本冲突返回 409，文件或网络校验失败返回 422。详见[仓库格式](../../docs/extensions.md#远程社区仓库)。
+
+主题管理读取和保存完整的 [ThemeLibrary](../src/contracts/theme.ts)。`active` 为当前主题 ID，`profiles` 保存 Journal、Minimal 及每个导入主题的独立配置。可选的 `imports` 以导入主题 ID 为键，记录名称、版本和基础布局。旧的平铺配置按 Journal 读取。`/api/site/layout` 仅返回当前配置，其中 `config.design` 是布局 ID，`defaults.theme` 仍为配色 ID。Minimal 的 `animated`、`mirror` 均为 false，文章接口按简洁单栏返回有效设置。
+
+文章模板使用完整的 [ReadingConfig](../src/contracts/reading.ts)。单篇稿件的 `data.presentation` 只提交需要覆盖的字段，例如 `{"template":"simple","comments":false}`。缺省字段继承已发布模板，空对象恢复全部继承。全站评论插件未启用时，单篇设置无法开放评论。
+
+document 的 name 可选 home、reading、about、footer、theme、plugins、settings。input 为该资源的完整草稿对象，旧版编辑器序列化后的 JSON 字符串仍可读取。settings 接受 `{"domain":"blog.example","idMethod":"uuid"}`，使用小写域名，不含协议、端口和路径。idMethod 可选 uuid（默认）、sequence、sha256，仅影响首次保存的新稿。服务端分配独立的字符串 articleId，用于公开链接和站点地图。原有 id 继续用于旧链接跳转和稿件读写。publish 为 false 仅保存草稿，true 同步更新线上版本。例如保存个人资料草稿。
 
 ```json
 {"name":"about","revision":0,"publish":false,"input":{"headline":"关于我","intro":"个人研究笔记","sections":[]}}

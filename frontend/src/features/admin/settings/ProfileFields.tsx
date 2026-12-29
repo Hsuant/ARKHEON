@@ -13,7 +13,7 @@ export function ProfileFields({data,edit,setBusy}:EditorProps<AboutContent> & {s
   </div>;
 }
 
-function SectionFields({data,edit}:EditorProps<ProfileSection>) {
+export function SectionFields({data,edit}:EditorProps<ProfileSection>) {
   return <div className="fields inner">
     <div className="pair">
       <Field label="板块标题" value={data.title} change={v=>edit(d=>d.title=v)}/>

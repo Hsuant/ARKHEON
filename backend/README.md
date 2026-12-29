@@ -1,6 +1,6 @@
 # ARKHEON HTTP API
 
-独立 Node.js 24 工程，使用原生 HTTP、SQLite、Sharp 和 Marked。源码 ZIP 已附空插件清单。从 Git 检出时先在仓库根目录运行 `npm run setup` 生成清单。下列命令在后端目录执行，详见 [接口规范](docs/API.md)。
+独立 Node.js 24 工程，使用原生 HTTP、SQLite、Sharp 和 Marked。源码 ZIP 已附两个可选示例模块的清单。从 Git 检出时先在仓库根目录运行 `npm run setup` 生成清单。下列命令在后端目录执行，详见 [接口规范](docs/API.md)。
 
 ```sh
 npm ci

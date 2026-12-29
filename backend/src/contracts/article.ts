@@ -1,3 +1,5 @@
+import type { ReadingConfig } from "./reading.ts";
+
 export type Chapter = {
   id: string;
   title: string;
@@ -17,6 +19,6 @@ export type ArticleSummary = {
   tags?: string[];
   cover?: string;
 };
-export type Article = ArticleSummary & { chapters: Chapter[]; links?:Record<string,string> };
+export type Article = ArticleSummary & { presentation?:Partial<ReadingConfig>; chapters: Chapter[]; links?:Record<string,string> };
 export type Issue = { volume:string; year:string; title:string; intro:string; articles:Article[] };
 export type IssueIndex = Omit<Issue,"articles"> & {articles:ArticleSummary[]};

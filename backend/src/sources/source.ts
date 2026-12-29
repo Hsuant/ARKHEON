@@ -1,6 +1,7 @@
 import { articleSlug, externalArticles, localIssue, localArticle, localCatalog } from "../services/articlesService.ts";
 import type { Article, ArticleSummary, Issue } from "../contracts/article.ts";
 import { validImage } from "../domain/manuscript.ts";
+import { parseReading } from "../domain/reading.ts";
 import { slugId } from "../domain/articleId.ts";
 
 export interface IssueSource {
@@ -34,7 +35,7 @@ function normalize(data: Article & { paragraphs?: string[] }): Article {
     || new Set(chapters.map(c => c.id)).size !== chapters.length) {
     throw new Error("Invalid article data");
   }
-  return { ...summary(data), chapters };
+  return { ...summary(data), chapters, ...(data.presentation!==undefined && {presentation:parseReading(data.presentation,true)}) };
 }
 
 export async function request(url: string) {

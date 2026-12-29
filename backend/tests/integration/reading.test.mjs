@@ -1,0 +1,67 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { database } from "../../src/storage/database.ts";
+import { commit } from "../../src/services/documentsService.ts";
+import { savePost, historicalDraft, readDraft } from "../../src/services/articlesService.ts";
+import { publicComments } from "../../src/http/comments.ts";
+import { initialPlugins, install } from "../../src/domain/plugins.ts";
+import { site } from "../../src/http/site.ts";
+
+test("reading defaults, live overrides, history and discussion gates",async t=>{
+  const dir = mkdtempSync(join(tmpdir(),"arkheon-reading-"));
+  process.env.ARKHEON_DATA_DIR=dir;
+  t.after(()=>{database().close();rmSync(dir,{recursive:true});});
+  const input = {id:"reading",title:"阅读",topic:"笔记",author:"作者",category:"记录",tags:"札记",date:"2026-03-02",cover:"",summary:"",markdown:"## 一\n\n正文"};
+  const id = savePost(input,0,"publish").item.articleId;
+  const read = async(resource="article")=>(await site(new Request("http://localhost/?id="+id),resource)).json();
+  const comments = async(method="GET")=>(await publicComments(new Request("http://localhost/",{
+    method,headers:{"content-type":"application/json"},body:method==="POST" ? JSON.stringify({name:"读者",text:"留言"}) : undefined,
+  }),new URLSearchParams({article:id}))).status;
+  const defaults=(await read()).presentation;
+  assert.equal(defaults.template,"immersive");
+  assert.equal(defaults.toc,true);
+  for (const invalid of [null,[],{toc:"false"},{template:"other"},{extra:true}])
+    assert.throws(()=>savePost({...input,presentation:invalid},1,"draft"));
+  assert.throws(()=>commit("reading",0,{toc:true},true));
+  const simple={...defaults,template:"simple",toc:false,comments:false};
+  commit("reading",0,simple,false);
+  assert.deepEqual((await read()).presentation,defaults);
+  commit("reading",1,simple,true);
+  assert.deepEqual((await read()).presentation,simple);
+  commit("plugins",0,{...initialPlugins,comments:install()},true);
+  assert.equal(await comments(),404);
+  const post={...input,presentation:{toc:true,comments:true,related:true,adjacent:true}};
+  savePost(post,1,"draft");
+  assert.deepEqual(readDraft(input.id).data.presentation,post.presentation);
+  assert.equal(await comments("POST"),404);
+  savePost(post,2,"publish");
+  assert.deepEqual((await read()).presentation,{...simple,...post.presentation});
+  assert.equal(await comments("POST"),201);
+  commit("plugins",1,initialPlugins,true);
+  assert.equal(await comments(),404);
+  commit("plugins",2,{...initialPlugins,comments:install()},true);
+  savePost({...input,id:"previous",title:"上篇",date:"2026-03-01"},0,"publish");
+  savePost({...input,id:"next",title:"下篇",date:"2026-03-03"},0,"publish");
+  const links=await read("readinglinks");
+  assert.equal(links.previous.title,"上篇");
+  assert.equal(links.next.title,"下篇");
+  assert.equal(links.related.length,2);
+  savePost(input,3,"publish");
+  const restored=historicalDraft(input.id,3);
+  assert.deepEqual(restored.presentation,post.presentation);
+  assert.deepEqual((await read()).presentation,simple);
+  assert.equal(await comments(),404);
+  assert.equal(await comments("POST"),404);
+  savePost(restored,4,"draft");
+  assert.equal(await comments(),404);
+  savePost(readDraft(input.id).data,5,"publish");
+  assert.equal(await comments(),200);
+  commit("reading",2,defaults,true);
+  savePost({...input,presentation:{comments:false}},6,"publish");
+  assert.equal(await comments("POST"),404);
+  assert.equal(await comments(),404);
+  assert.deepEqual(await read("readinglinks"),{related:[]});
+});

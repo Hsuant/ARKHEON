@@ -1,5 +1,8 @@
+import type { ReadingConfig } from "./reading.ts";
+
 export type PostAction = "draft"|"publish"|"withdraw";
 export type Manuscript = {
+  presentation?:Partial<ReadingConfig>;
   id:string; title:string; summary:string; author:string; date:string; category:string;
   topic:string; tags:string; markdown:string; cover:string;
 };

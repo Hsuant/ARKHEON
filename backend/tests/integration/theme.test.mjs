@@ -4,10 +4,11 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import sharp from "sharp";
-import { availableTheme, catalog, initialTheme, parseTheme } from "../../src/domain/theme.ts";
+import { availableTheme, catalog, initialTheme, parseTheme, themeLibrary } from "../../src/domain/theme.ts";
+import { loadAppearance } from "../../src/sources/appearance.ts";
 import { mediaUrl } from "../../src/contracts/media.ts";
 import { preferences, resolvePolicy } from "../../src/domain/appearance.ts";
-import { commit, edition, published } from "../../src/services/documentsService.ts";
+import { commit, edition, published, readingSettings } from "../../src/services/documentsService.ts";
 import { database } from "../../src/storage/database.ts";
 import { manageMedia, queryMedia, readImage, storeImage } from "../../src/services/mediaService.ts";
 
@@ -81,4 +82,60 @@ test("publishing a theme enforces reader options, revision checks and independen
   assert.throws(()=>commit("theme",4,draft,true),/已删除/);
   assert.equal(state().revision,4);
   assert.deepEqual(published("theme"),initialTheme);
+});
+
+test("legacy Journal, isolated theme drafts, capabilities and reversible publication",async()=>{
+  const legacy = {...initialTheme,size:110,mirror:true};
+  const revision = edition("theme",initialTheme).revision;
+  commit("theme",revision,legacy,true);
+  const library = themeLibrary(published("theme"));
+  assert.equal(library.active,"journal");
+  assert.deepEqual(library.profiles.journal,legacy);
+  library.active="minimal";
+  library.profiles.minimal.colors.sage.paper="#fafafa";
+  library.profiles.minimal.defaults.theme="sage";
+  assert.notEqual(library.profiles.journal.colors.sage.paper,"#fafafa");
+  for (const change of [
+    d=>d.active="constructor",d=>delete d.profiles.journal,d=>d.profiles.extra={},
+    d=>d.profiles.journal.margin=99,d=>d.profiles.minimal.animated=true,
+  ]) {
+    const bad = structuredClone(library);
+    change(bad);
+    assert.throws(()=>commit("theme",revision+1,bad,true));
+  }
+  commit("theme",revision+1,library,false);
+  assert.equal((await loadAppearance()).config.design,"journal");
+  commit("theme",revision+2,library,true);
+  const {config,policy} = await loadAppearance();
+  assert.equal(config.design,"minimal");
+  assert.equal(config.animated,false);
+  assert.equal(policy.defaults.theme,"sage");
+  assert.equal(config.colors.sage.paper,"#fafafa");
+  assert.ok(!("profiles" in config));
+  const article = {presentation:{template:"immersive",animated:true,toc:false}};
+  assert.deepEqual(readingSettings(article),{...readingSettings(),template:"simple",animated:false,toc:false});
+  const restored = themeLibrary(published("theme"));
+  restored.active="journal";
+  commit("theme",revision+3,restored,true);
+  assert.deepEqual((await loadAppearance()).config,{...legacy,design:"journal"});
+  assert.equal(readingSettings(article).template,"immersive");
+  assert.equal(readingSettings(article).animated,true);
+});
+
+test("inactive theme logos stay private and restorable across draft changes",async()=>{
+  const png = await sharp({create:{width:6,height:6,channels:3,background:"green"}}).png().toBuffer();
+  const {id} = await storeImage(png,"minimal.png","单栏标志");
+  const revision = edition("theme",initialTheme).revision;
+  const library = themeLibrary(initialTheme);
+  library.profiles.minimal.logo=mediaUrl(id);
+  commit("theme",revision,library,true);
+  assert.equal(readImage(id,true).status,404);
+  commit("theme",revision+1,themeLibrary(initialTheme),false);
+  assert.throws(()=>manageMedia({ids:[id]},true),/引用/);
+  const restored = themeLibrary(published("theme"));
+  restored.active="minimal";
+  commit("theme",revision+2,restored,true);
+  assert.equal(readImage(id,true).status,200);
+  commit("theme",revision+3,themeLibrary(initialTheme),true);
+  manageMedia({ids:[id]},true);
 });

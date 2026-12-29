@@ -9,7 +9,7 @@ export default async function Page({searchParams}:{searchParams:Promise<{tab?:st
   const {tab} = await searchParams;
   const session = await adminSession();
   if (!session.authenticated) return <Login configured={session.configured} tab={tab}/>;
-  if (tab==="articles" || tab==="comments" || tab==="media" || tab==="themes" || tab==="plugins" || tab==="settings") redirect("/admin/"+tab);
+  if (tab==="articles" || tab==="comments" || tab==="media" || tab==="pages" || tab==="reading" || tab==="home" || tab==="themes" || tab==="plugins" || tab==="community" || tab==="settings") redirect("/admin/"+tab);
   if (tab==="blocks" || tab==="footer" || tab==="profile") {
     const data = await adminData<Omit<ComponentProps<typeof Studio>,"initial">>("profile",tab);
     return <Studio {...data} initial={tab}/>;

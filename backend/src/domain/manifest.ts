@@ -22,6 +22,8 @@ export function validateCatalog(input:unknown):Manifest[] {
       throw Error(id+" 的宿主 API 或版本不兼容。");
     if (!unique(capabilities) || !(kind==="scene" ? capabilities.includes("scene.render") &&
         capabilities.every(c=>c==="scene.render" || c==="scene.poster") :
+        kind==="block" ? pkg.source==="community" && capabilities.includes("block.render") &&
+        capabilities.every(c=>c==="block.render" || c==="block.articles") :
         capabilities.length===1 && (kind==="motion" && capabilities[0]==="motion.transform" ||
           kind==="discussion" && id==="comments" && pkg.source==="builtin" && capabilities[0]==="article.comments")))
       throw Error(id+" 声明了不受支持的能力。");

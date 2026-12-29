@@ -5,9 +5,10 @@ import { pageMetadata } from "../../../shared/metadata";
 
 export async function generateMetadata() {
   const profile = await loadAbout();
-  return pageMetadata("/about","关于我 — ARKHEON",profile.intro);
+  return pageMetadata("/about",profile.layout.title+" — ARKHEON",profile.intro);
 }
 
 export default async function Page() {
-  return <IndexLayout view="about"><ProfileCopy content={await loadAbout()}/></IndexLayout>;
+  const profile=await loadAbout();
+  return <IndexLayout view="about" layout={profile.layout}><ProfileCopy content={profile}/></IndexLayout>;
 }

@@ -1,6 +1,6 @@
 import type { MotionPlugin } from "../plugins/motion";
-import Lenis from "lenis";
-import { poseAt, progressAt, settleAt, type Anchor } from "./pose";
+import type Lenis from "lenis";
+import { poseAt, progressAt, settleAt, type SheetAnchor } from "./pose";
 
 import type { SceneMotion } from "./SceneMotion";
 
@@ -9,7 +9,8 @@ export class ScrollDirector {
   private effects!:MotionPlugin;
   private focus = -1;
   private tops: number[] = [];
-  private anchors: Anchor[] = [];
+  private anchors: SheetAnchor[] = [];
+  private sheets: {paper:HTMLElement;footer:HTMLElement;turn?:number}[] = [];
   private pages: HTMLElement[] = [];
   private mobile = false;
   private reduced = false;
@@ -40,35 +41,42 @@ export class ScrollDirector {
     this.motion.show("home",pose,this.reduced);
     if (this.current !== current) {
       this.current = current;
-      document.querySelectorAll(".mast nav a").forEach((el,i) => {
-        if (i === current) el.setAttribute("aria-current","location");
-        else el.removeAttribute("aria-current");
+      document.querySelectorAll<HTMLElement>(".mast nav [data-sheet]").forEach(el => {
+        if (el.dataset.sheet===this.motion.homeSection) {
+          el.setAttribute("aria-current","location");
+          const nav = el.parentElement!;
+          if (nav.scrollWidth>nav.clientWidth) nav.scrollLeft=el.offsetLeft-(nav.clientWidth-el.offsetWidth)/2;
+        } else el.removeAttribute("aria-current");
       });
     }
-    this.pages.forEach((page,i) => {
+    this.sheets.forEach((sheet,i) => {
       const d = Math.max(-1,Math.min(1, i-progress));
       const turn = this.reduced ? 0 : d;
+      if (sheet.turn===turn) return;
+      sheet.turn=turn;
       // The archive starts near the top, so let it enter below the topic list.
-      const room = page.id==="archive" ? (this.mobile ? 0 : .5) : 1;
+      const room = this.anchors[i].frame==="archive" ? (this.mobile ? 0 : .5) : 1;
       const { opacity, transform } = this.effects.sheet(turn,this.mobile,this.height*room);
-      const paper = page.querySelector<HTMLElement>(".paper")!;
+      const {paper,footer} = sheet;
       paper.style.transform = transform;
       paper.style.opacity = String(opacity);
       paper.style.pointerEvents = opacity > .3 ? "" : "none";
-      page.querySelector("footer")!.style.opacity = String(Math.max(0, 1-Math.abs(turn)*12));
+      footer.style.opacity = String(Math.max(0, 1-Math.abs(turn)*12));
     });
   };
 
   private measure = () => {
+    this.current = -1;
     this.mobile = matchMedia("(max-width: 760px)").matches;
     this.height = Math.min(window.innerHeight,this.pages[0].offsetHeight);
     this.tops = this.pages.map(page => page.offsetTop);
     const last = this.tops.length-1;
     this.tops[last] = Math.min(this.tops[last],document.documentElement.scrollHeight-window.innerHeight);
-    this.anchors = this.pages.map(page => {
+    this.anchors = this.pages.map((page,i) => {
+      this.sheets[i].turn=undefined;
       const anchor = page.querySelector<HTMLElement>(".anchor")!;
       return { x:anchor.offsetLeft+anchor.offsetWidth/2, y:anchor.offsetTop+anchor.offsetHeight/2,
-        size:Math.min(anchor.offsetWidth,anchor.offsetHeight) };
+        size:Math.min(anchor.offsetWidth,anchor.offsetHeight), frame:page.dataset.frame as SheetAnchor["frame"] };
     });
     this.update(window.scrollY);
   };
@@ -76,6 +84,8 @@ export class ScrollDirector {
   attach(main: HTMLElement, reduced: boolean, effects:MotionPlugin) {
     this.effects = effects;
     this.pages = Array.from(main.querySelectorAll(".sheet"));
+    this.sheets = this.pages.map(page=>({paper:page.querySelector<HTMLElement>(".paper")!,footer:page.querySelector("footer")!}));
+    this.focus = -1;
     this.reduced = reduced;
     const resize = new ResizeObserver(this.measure);
     this.pages.forEach(page => resize.observe(page));
@@ -89,8 +99,7 @@ export class ScrollDirector {
     main.addEventListener("focusin",focusSection);
     window.addEventListener("resize",this.measure);
     const lerp = .14;
-    const smooth = !reduced && matchMedia("(pointer:fine)").matches
-      ? new Lenis({ lerp, anchors:true, autoRaf:true }) : null;
+    let smooth:Lenis|undefined, detached=false;
     let timer:number;
     const cancel = () => window.clearTimeout(timer);
     const interrupt = () => {
@@ -123,21 +132,24 @@ export class ScrollDirector {
       if (!smooth || smooth.isScrolling==="native") settle(window.scrollY,smooth?.direction ?? direction);
     };
     if (!reduced) window.addEventListener("scrollend",nativeEnd);
-    if (smooth) {
-      smooth.on("scroll",state=>this.update(state.scroll));
-      smooth.on("virtual-scroll",({deltaY,event})=>{
+    window.addEventListener("scroll",nativeScroll,{passive:true});
+    if (!reduced && matchMedia("(pointer:fine)").matches) void import("lenis").then(({default:Lenis})=>{
+      if (detached) return;
+      const instance = smooth = new Lenis({ lerp, anchors:true, autoRaf:true });
+      window.removeEventListener("scroll",nativeScroll);
+      instance.on("scroll",state=>this.update(state.scroll));
+      instance.on("virtual-scroll",({deltaY,event})=>{
         if (event.type!=="wheel" || !deltaY || event.ctrlKey
           || (event.target as Element)?.closest?.("[data-lenis-prevent]")) return;
         cancel();
-        if ((smooth.targetScroll-smooth.animatedScroll)*deltaY<0) smooth.reset();
-        timer = window.setTimeout(()=>settle(smooth.targetScroll,deltaY),160);
+        if ((instance.targetScroll-instance.animatedScroll)*deltaY<0) instance.reset();
+        timer = window.setTimeout(()=>settle(instance.targetScroll,deltaY),160);
       });
       window.addEventListener("pointerdown",interrupt);
       window.addEventListener("keydown",interrupt);
-    } else {
-      window.addEventListener("scroll",nativeScroll,{passive:true});
-    }
+    },()=>{}); // Native scroll remains active if the enhancement cannot load.
     return () => {
+      detached=true;
       resize.disconnect();
       this.motion.hide();
       main.removeEventListener("focusin",focusSection);

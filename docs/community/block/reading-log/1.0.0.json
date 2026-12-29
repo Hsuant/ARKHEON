@@ -1,0 +1,17 @@
+{
+  "api": 1,
+  "kind": "block",
+  "id": "reading-log",
+  "name": "阅读年表",
+  "version": "1.0.0",
+  "publisher": "ARKHEON 示例仓库",
+  "description": "按时间线展示本期文章的日期、标题与摘要，也可逐条录入阅读记录。",
+  "layout": "timeline",
+  "source": "articles",
+  "limit": 4,
+  "fields": [
+    "year",
+    "title",
+    "detail"
+  ]
+}

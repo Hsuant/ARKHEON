@@ -15,7 +15,7 @@ export default function Login({configured,tab}:{configured:boolean;tab?:string})
     </aside>
     <section>
       <form action={submit}>
-        {(tab==="articles" || tab==="comments" || tab==="media" || tab==="themes" || tab==="plugins" || tab==="blocks" || tab==="footer" || tab==="profile" || tab==="settings") && <input type="hidden" name="tab" value={tab}/>}
+        {(tab==="articles" || tab==="comments" || tab==="media" || tab==="pages" || tab==="reading" || tab==="home" || tab==="themes" || tab==="plugins" || tab==="community" || tab==="blocks" || tab==="footer" || tab==="profile" || tab==="settings") && <input type="hidden" name="tab" value={tab}/>}
         <h1>登录编辑室</h1>
         <p>管理文章、媒体、个人资料与站点外观</p>
         <label>管理员账号<span><Icon name="profile"/><input name="username" autoComplete="username" required defaultValue="admin"/></span></label>

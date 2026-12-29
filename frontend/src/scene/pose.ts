@@ -9,12 +9,13 @@ export type Pose = Anchor & {
 };
 
 // Angles in radians, distances in the model's local coordinate system.
-const keyframes = [
-  { pitch: .50, yaw: -.66, roll: -.09, gap: .54, spread: 0 },
-  { pitch: .26, yaw: .78, roll: .12, gap: .76, spread: .59 },
-  { pitch: .64, yaw: -.48, roll: 0, gap: 1.12, spread: .08 },
-  { pitch: .19, yaw: .22, roll: -1.53, gap: .39, spread: 0 },
-];
+const keyframes = {
+  cover:{ pitch: .50, yaw: -.66, roll: -.09, gap: .54, spread: 0 },
+  feature:{ pitch: .26, yaw: .78, roll: .12, gap: .76, spread: .59 },
+  topics:{ pitch: .64, yaw: -.48, roll: 0, gap: 1.12, spread: .08 },
+  archive:{ pitch: .19, yaw: .22, roll: -1.53, gap: .39, spread: 0 },
+};
+export type SheetAnchor = Anchor & {frame:keyof typeof keyframes};
 
 const clamp = (v: number) => Math.min(1, Math.max(0, v));
 export function progressAt(y: number, tops: number[], viewport = Infinity) {
@@ -36,13 +37,13 @@ export function settleAt(y:number, direction:number, tops:number[], viewport:num
   if (direction<0 && part<=.72) return Math.max(tops[i],tops[i+1]-viewport);
 }
 
-export function poseAt(progress: number, anchors: Anchor[], mobile: boolean, focus = -1): Pose {
-  const i = Math.min(2, Math.floor(progress));
+export function poseAt(progress: number, anchors: SheetAnchor[], mobile: boolean, focus = -1): Pose {
+  const i = Math.floor(progress);
   const t = clamp(progress - i);
   const u = t * t * (3 - 2 * t);
   const mix = (a: number, b: number) => a + (b - a) * u;
-  const from = keyframes[i], to = keyframes[i + 1];
-  const a = anchors[i], b = anchors[i + 1];
+  const a = anchors[i], b = anchors[i + 1] ?? a;
+  const from = keyframes[a.frame], to = keyframes[b.frame];
   const flip = Math.sin(Math.PI * u);
   return {
     x: mix(a.x, b.x), y: mix(a.y, b.y),
@@ -52,6 +53,6 @@ export function poseAt(progress: number, anchors: Anchor[], mobile: boolean, foc
     roll: mix(from.roll, to.roll) + flip * .16,
     gap: mix(from.gap, to.gap),
     spread: mix(from.spread, to.spread),
-    focus: Math.abs(progress - 2) <= .12 ? focus : -1,
+    focus: (t<=.12 && a.frame==="topics") || (t>=.88 && b.frame==="topics") ? focus : -1,
   };
 }

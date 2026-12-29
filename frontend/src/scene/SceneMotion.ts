@@ -11,7 +11,7 @@ export class SceneMotion {
   pose?: Pose;
   private target?: Pose;
   private hidden = true;
-  homeSection = "cover";
+  homeSection = "top";
   route = flip.route;
 
   subscribe(listener: () => void) {

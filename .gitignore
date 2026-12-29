@@ -19,3 +19,6 @@ password.txt
 /backend/dist/
 *.tgz
 *.bak
+.idea/
+.playwright-mcp/
+passwd.txt

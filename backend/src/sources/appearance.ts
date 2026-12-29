@@ -1,3 +1,4 @@
+import { baseDesign, themeName } from "../contracts/theme.ts";
 import { request } from "./source.ts";
 import { availableTheme, pluginCatalog, defaultTheme } from "../domain/theme.ts";
 import { activePlugins, initialPlugins } from "../domain/plugins.ts";
@@ -23,7 +24,9 @@ export async function loadAppearance(cookie?:string) {
   const plugins = activePlugins(published("plugins") ?? initialPlugins);
   const catalog = pluginCatalog(plugins);
   const local = !url && published("theme");
-  const config = local ? availableTheme(local,plugins) : defaultTheme(plugins);
+  const design = local && "profiles" in local ? baseDesign(local) : "journal";
+  const active = local && ("profiles" in local ? local.profiles[local.active] : local);
+  const config = {...(active ? availableTheme(active,plugins) : defaultTheme(plugins)),design};
   let data:unknown = config;
   if (url) {
     try {
@@ -34,5 +37,5 @@ export async function loadAppearance(cookie?:string) {
   }
   const policy = resolvePolicy(catalog,data);
   const saved = preferences(cookie,policy);
-  return { policy, saved, config, plugins };
+  return { policy, saved, config, plugins, name:local && "profiles" in local ? themeName(local) : "Journal" };
 }

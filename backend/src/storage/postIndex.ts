@@ -44,7 +44,7 @@ export function indexPost(db:DatabaseSync,draft:Manuscript,revision:number,live:
   db.prepare("DELETE FROM post_search WHERE rowid=?").run(row.seq);
   let summary = null;
   if (live) {
-    const {chapters,...meta} = live;
+    const {chapters,presentation,...meta} = live;
     summary = JSON.stringify(meta);
     db.prepare("INSERT INTO post_search(rowid,body) VALUES (?,?)").run(row.seq,searchText(live));
   }

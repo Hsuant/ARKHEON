@@ -20,7 +20,8 @@ export function useManuscript(initial:Draft,saved:()=>void,showSettings:()=>void
     mounted.current=true;
     return ()=>{mounted.current=false;};
   },[]);
-  const dirty = (Object.keys(data) as (keyof Manuscript)[]).some(k=>data[k]!==snapshot.data[k]);
+  const dirty = (Object.keys(data) as (keyof Manuscript)[]).some(k=>k==="presentation"
+    ? JSON.stringify(data.presentation)!==JSON.stringify(snapshot.data.presentation) : data[k]!==snapshot.data[k]);
   const unavailable = useBackup(data,snapshot.revision,dirty);
   const blocked = !!saving || busy;
   const conflict = failure===409;

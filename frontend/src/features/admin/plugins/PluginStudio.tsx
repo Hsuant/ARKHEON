@@ -5,11 +5,12 @@ import { useRouter } from "next/navigation";
 import { changeNpm, save as saveDocument } from "../../../api/editor";
 import { previewTheme, type ThemeConfig } from "../../../models/theme";
 import type { Edition } from "../../../contracts/documents";
-import { dependencyError, type Registry, type Manifest, type Plugins, type Installation } from "../../../contracts/plugins";
+import { blockManifests, dependencyError, type Registry, type Manifest, type Plugins, type Installation } from "../../../contracts/plugins";
 import { useEditor } from "../shared/useEditor";
 import EditorActions, { useEditorKeys } from "../shared/EditorActions";
 import Rail from "../shared/Rail";
 import Icon from "../shared/Icon";
+import { pageDefaults } from "../../../contracts/pages";
 import Proof from "../preview/Proof";
 import PluginList, { type Recommendation } from "./PluginList";
 import PluginSettings from "./PluginSettings";
@@ -19,7 +20,7 @@ type Props = Registry & {previous?:Plugins;initial:Edition<Plugins>;theme:ThemeC
   market?:Recommendation[];marketError?:string;
   npm?:{id:string;name:string;version:string}[];npmError?:string};
 
-export default function PluginStudio({initial,theme,selected,packages,releases,previous,npm=[],npmError,market=[],marketError}:Props) {
+export default function PluginStudio({initial,theme,selected,packages:local,releases,previous,npm=[],npmError,market=[],marketError}:Props) {
   const router = useRouter();
   const [rollback,setRollback] = useState(previous);
   const {data,edit,dirty,changed,snapshot,error,pending:saving,write} = useEditor("plugins",initial);
@@ -27,7 +28,9 @@ export default function PluginStudio({initial,theme,selected,packages,releases,p
   const [spec,setSpec] = useState("");
   const [failure,setFailure] = useState("");
   const pending = saving || working;
-  const [item,select] = useState(packages.find(p=>p.id===selected) ?? packages.find(p=>!data[p.id]) ?? packages[0]);
+  const packages=useMemo(()=>[...local,...blockManifests(data)],[local,data]);
+  const [selection,select]=useState(selected ?? packages.find(p=>!data[p.id])?.id);
+  const item=packages.find(p=>p.id===selection) ?? packages.find(p=>!data[p.id]) ?? packages[0];
   const [issue,warn] = useState("");
   const [fallback,setFallback] = useState(false);
   const inspector = useRef<HTMLDivElement>(null);
@@ -68,7 +71,11 @@ export default function PluginStudio({initial,theme,selected,packages,releases,p
   }
   const preview = useMemo(()=>{
     const config = previewTheme(theme,data,packages);
-    if (item.kind!=="discussion" && data[item.id]?.enabled) {
+    if (theme.design==="minimal") {
+      config.design="journal";
+      config.animated=true;
+    }
+    if ((item.kind==="scene" || item.kind==="motion") && data[item.id]?.enabled) {
       config.defaults[item.kind]=item.id;
       if (!config.enabled[item.kind].includes(item.id)) config.enabled[item.kind].push(item.id);
     }
@@ -78,7 +85,7 @@ export default function PluginStudio({initial,theme,selected,packages,releases,p
   const online = useMemo(()=>previewTheme(theme,live,packages),[theme,live,packages]);
 
   function choose(pkg:Manifest) {
-    select(pkg);
+    select(pkg.id);
     setFailure("");
     setFallback(false);
     warn("");
@@ -146,7 +153,12 @@ export default function PluginStudio({initial,theme,selected,packages,releases,p
         </PluginList></div>
         <div className="plugin-inspector" ref={inspector}>
           <button className="plugin-back" onClick={()=>library.current?.scrollIntoView()}>← 返回插件列表</button>
-          {item.kind!=="discussion" && <Proof draft={preview} live={online} plugins={data} livePlugins={live}/>}
+          {item.kind==="block" ? <Proof draft={theme} live={theme}
+            plugins={{...data,[item.id]:{...data[item.id],enabled:true}}}
+            content={{id:"new",live:null,draft:{...pageDefaults("new"),title:"模块预览",before:[
+              {kind:"block",plugin:item.id,title:item.label,items:item.capabilities.includes("block.articles") ?
+                [] : [{title:"ARKHEON",detail:"个人博客",href:"/"}]},
+            ]}}}/> : item.kind!=="discussion" && <Proof draft={preview} live={online} plugins={data} livePlugins={live}/>}
           <fieldset disabled={pending} className="plugin-settings">
             {(issue || error) && <p role="alert">{issue || error}</p>}
             {pkg && <div className="plugin-line npm-controls"><span>{pkg.name}@{pkg.version}</span>
@@ -156,10 +168,11 @@ export default function PluginStudio({initial,theme,selected,packages,releases,p
             {failure && <p role="alert">{failure}</p>}
             <PluginSettings packages={packages} releases={releases} item={item} data={data} live={live} choose={choose} change={change}
               dirty={dirty} installPackage={()=>install(item)} fallback={fallback} toggleFallback={()=>setFallback(!fallback)}/>
-            {item.kind==="discussion" ? <p>安装并发布后，文章目录和正文末尾将出现评论入口。读者无需注册，昵称未经身份验证。</p>
+            {theme.design==="minimal" && item.kind!=="discussion" && item.kind!=="block" && <p>此处使用 Journal 演示插件，线上 Minimal 不加载场景或转场。</p>}
+            {item.kind==="block" ? <p>安装并发布后，在首页或页面管理中添加「{item.label}」，分别配置内容。</p> : item.kind==="discussion" ? <p>安装并发布后，文章目录和正文末尾将出现评论入口。读者无需注册，昵称未经身份验证。</p>
               : <p>{current?.enabled ? "预览优先演示所选插件，站点默认项与读者范围由主题管理设置。" : "当前插件未启用，预览显示可用的默认配置。"}</p>}
             {rollback && <button className="action" onClick={revert}>载入上次发布配置</button>}
-            {item.kind==="discussion" ? live.comments?.enabled && <a href="/admin/comments" target="_blank" rel="noopener">评论管理 <Icon name="link" size={14}/></a>
+            {item.kind==="block" ? <><a href="/admin/home">首页模块</a>　<a href="/admin/pages">页面管理</a></> : item.kind==="discussion" ? live.comments?.enabled && <a href="/admin/comments" target="_blank" rel="noopener">评论管理 <Icon name="link" size={14}/></a>
               : <a href="/admin/themes" target="_blank" rel="noopener">管理主题 <Icon name="link" size={14}/></a>}
           </fieldset>
         </div>

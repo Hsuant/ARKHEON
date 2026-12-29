@@ -1,1 +1,24 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><rect width="40" height="40" rx="9" fill="#191b20"/><path d="m20 6 15 8-15 8-15-8zM5 20l15 8 15-8M5 26l15 8 15-8" fill="none" stroke="#f8f6ef" stroke-width="2"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <title>Hsuant</title>
+  <style>
+    @media (prefers-color-scheme: dark) {
+      #silk stop:first-child { stop-color: #f0f7ff }
+      #silk stop:last-child { stop-color: #97c5f8 }
+      #spark stop:first-child { stop-color: #fff2c8 }
+      #spark stop:last-child { stop-color: #eca85d }
+    }
+  </style>
+  <defs>
+    <linearGradient id="silk" x2="0" y2="1">
+      <stop stop-color="#396b96"/>
+      <stop offset="1" stop-color="#102940"/>
+    </linearGradient>
+    <linearGradient id="spark" x1=".65" x2=".35" y2="1">
+      <stop stop-color="#edb663"/>
+      <stop offset="1" stop-color="#a65b21"/>
+    </linearGradient>
+  </defs>
+  <path id="wing" fill="url(#silk)" d="M2 79C15 39 0 7 45 4C26 21 45 51 2 79Z"/>
+  <use href="#wing" transform="rotate(180 50 50)"/>
+  <path fill="url(#spark)" d="M62 9C57 31 55 43 73 40C57 53 52 60 38 91C43 69 45 57 27 60C43 47 48 40 62 9Z"/>
+</svg>

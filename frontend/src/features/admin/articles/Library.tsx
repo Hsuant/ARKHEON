@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
+import type { ReadingConfig } from "../../../contracts/reading";
 import { countBackups } from "./backups";
 import Pagination from "../../../shared/Pagination";
 import { ApiError } from "../../../api/response";
@@ -17,7 +18,7 @@ const Writer = dynamic(()=>import("./Writer"),{loading:()=> <p className="loadin
 const states = ["全部","草稿","已发布","有修改"];
 const status = (item:PostRow)=>!item.live ? 1 : item.changed ? 3 : 2;
 
-export default function Library({initial,opened}:{initial:PostPage|null;opened?:Draft}) {
+export default function Library({initial,opened,reading}:{reading:ReadingConfig;initial:PostPage|null;opened?:Draft}) {
   const [list,setList] = useState(initial);
   const [page,setPage] = useState(1);
   const loaded = useRef(new URLSearchParams({q:"",category:"",state:"0",page:"1"}).toString());
@@ -75,7 +76,7 @@ export default function Library({initial,opened}:{initial:PostPage|null;opened?:
     }
   }
 
-  if (draft && list) return <Writer key={draft.data.id+":"+draft.revision} initial={draft} restored={restored} backups={count} options={list.options} saved={()=>{loaded.current="";}}
+  if (draft && list) return <Writer reading={reading} key={draft.data.id+":"+draft.revision} initial={draft} restored={restored} backups={count} options={list.options} saved={()=>{loaded.current="";}}
     close={()=>{setDraft(undefined); history.replaceState(null,"","/admin/articles");}}/>;
   return <div className="studio workspace library">
     {recover && <Versions close={()=>recovering(false)} restored={restored}/>}

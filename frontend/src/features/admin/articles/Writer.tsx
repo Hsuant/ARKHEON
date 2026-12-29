@@ -3,6 +3,7 @@ import dynamic from "next/dynamic";
 import { useManuscript } from "./useManuscript";
 import EditorActions, { SaveState } from "../shared/EditorActions";
 import CommandMenu from "../shared/CommandMenu";
+import type { ReadingConfig } from "../../../contracts/reading";
 import type { Draft, PostOptions } from "../../../models/manuscript";
 import { parseMarkdown } from "../../../models/markdown";
 import { articlePath } from "../../../shared/paths";
@@ -14,7 +15,8 @@ import "./writer.css";
 
 const Versions = dynamic(()=>import("./Versions"));
 
-export default function Writer({initial,options,saved,close,restored,backups}:{
+export default function Writer({initial,options,saved,close,restored,backups,reading}:{
+  reading:ReadingConfig;
   restored:(draft:Draft)=>void;backups:number;
   initial:Draft;options:PostOptions;saved:()=>void;close:()=>void;
 }) {
@@ -84,11 +86,11 @@ export default function Writer({initial,options,saved,close,restored,backups}:{
     </div>
     <fieldset disabled={pending || history} className="writer-body">
       <MarkdownEditor value={data.markdown} change={markdown=>change({markdown})} chapters={chapters}/>
-      <ArticleProof data={deferred} chapters={chapters}/>
+      <ArticleProof reading={reading} data={deferred} chapters={chapters}/>
     </fieldset>
     <dialog ref={settings} aria-label="文章设置" onClose={()=>configure(false)}>
       {error && <p role="alert">{error}</p>}
-      <PostSettings data={data} articleId={snapshot.articleId} locked={!!snapshot.revision || blocked} options={options} busy={busy} setBusy={setBusy}
+      <PostSettings reading={reading} data={data} articleId={snapshot.articleId} locked={!!snapshot.revision || blocked} options={options} busy={busy} setBusy={setBusy}
         change={change} close={()=>settings.current?.close()}/>
     </dialog>
   </main>;

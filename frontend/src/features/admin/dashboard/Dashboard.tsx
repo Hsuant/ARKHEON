@@ -27,7 +27,7 @@ function Modules({site}:{site:Overview}) {
 }
 
 const routes:Record<string,string> = {
-  settings:"settings",
+  pages:"pages",reading:"reading",home:"home",settings:"settings",
   articles:"articles",media:"media",plugins:"plugins",theme:"themes",about:"?tab=profile",footer:"?tab=footer",
 };
 

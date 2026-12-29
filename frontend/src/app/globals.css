@@ -43,7 +43,7 @@ mark { background:var(--highlight); color:var(--ink); padding:0 .06em; }
 @media(max-width:1100px) { .signature span { display:none; } }
 @media(max-width:760px) {
   :root { --bar:60px; --gutter:5.5vw; }
-  .signature svg,.site-logo { width:26px; height:26px; }
+  .site-logo { width:26px; height:26px; }
   .mast nav { font-size:13px; gap:1vw; }
   .search { margin-right:-10px; }
   .search span { display:none; }

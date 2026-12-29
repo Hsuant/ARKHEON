@@ -1,0 +1,23 @@
+{
+  "api": 1,
+  "packages": [
+    {
+      "id": "pine-notes",
+      "name": "松间",
+      "kind": "theme",
+      "version": "1.0.0",
+      "publisher": "ARKHEON 示例仓库",
+      "description": "使用松绿色与暖白纸色的 Minimal 单栏主题。",
+      "sha256": "60c0725d87c82309492eb372850a252ed7485047325e40041810994ae25b069c"
+    },
+    {
+      "id": "reading-log",
+      "name": "阅读年表",
+      "kind": "block",
+      "version": "1.0.0",
+      "publisher": "ARKHEON 示例仓库",
+      "description": "按时间线展示本期文章的日期、标题与摘要，也可逐条录入阅读记录。",
+      "sha256": "bcee241c8cbeb50b9008f090e23ea33fa0e0a18074af876b7190965f76cce46d"
+    }
+  ]
+}

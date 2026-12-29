@@ -1,3 +1,4 @@
+import { initialReading } from "../../contracts/reading";
 import Link from "next/link";
 import type { Article, Chapter } from "../../contracts/article";
 import { keywords } from "../../models/keywords";
@@ -26,14 +27,16 @@ function ChapterText({ chapter, index, query, links }: { chapter: Chapter; index
 }
 
 export default function ArticleContent({article,query,catalog}:{article:Article;query:string;catalog:string}) {
-  const chapters = article.chapters.map(({id,title,note})=>({id,title,note}));
-  return <ArticleView articleId={article.articleId} title={article.title} chapters={chapters} query={query} catalog={catalog} cover={
+  const settings = {...initialReading,...article.presentation};
+  const chapters = settings.notes ? article.chapters : article.chapters.map(c=>({...c,note:undefined}));
+  const image = settings.cover && article.cover;
+  return <ArticleView articleId={article.articleId} title={article.title} settings={settings} chapters={chapters.map(({id,title,note})=>({id,title,note}))} query={query} catalog={catalog} cover={
       <header className="essay-cover">
         <div className="essay-title">
-          <div className="byline"><span><Highlight text={article.topic} query={query}/></span><time itemProp="datePublished" dateTime={article.date}>{article.date}</time></div>
+          <div className="byline"><span><Highlight text={article.topic} query={query}/></span>{settings.date && <time itemProp="datePublished" dateTime={article.date}>{article.date}</time>}</div>
           <h1 itemProp="headline"><Highlight text={article.title} query={query}/></h1>
           <p itemProp="description"><Highlight text={article.summary} query={query}/></p>
-          {article.author && <div className="byline" itemProp="author" itemScope itemType="https://schema.org/Person"><span itemProp="name"><Highlight text={article.author} query={query}/></span></div>}
+          {settings.author && article.author && <div className="byline" itemProp="author" itemScope itemType="https://schema.org/Person"><span itemProp="name"><Highlight text={article.author} query={query}/></span></div>}
           {(article.category || !!article.tags?.length) && <div className="essay-taxonomy">
             {article.category && <Link href={"/archive?category="+encodeURIComponent(article.category)}>
               <Highlight text={article.category} query={query}/></Link>}
@@ -41,9 +44,9 @@ export default function ArticleContent({article,query,catalog}:{article:Article;
               #<Highlight text={tag} query={query}/></Link>)}
           </div>}
         </div>
-        <div className="essay-figure" aria-hidden="true">{article.cover && <img itemProp="image" src={article.cover} alt=""/>}</div>
+        {(image || settings.animated) && <div className="essay-figure" aria-hidden="true">{image && <img itemProp="image" src={image} alt=""/>}</div>}
       </header>
   }>
-    {article.chapters.map((chapter,i) => <ChapterText query={query} chapter={chapter} links={article.links} index={i} key={chapter.id} />)}
+    {chapters.map((chapter,i) => <ChapterText query={query} chapter={chapter} links={article.links} index={i} key={chapter.id} />)}
   </ArticleView>;
 }

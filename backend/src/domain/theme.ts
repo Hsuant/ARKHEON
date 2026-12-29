@@ -1,4 +1,5 @@
-import { fontIds, type ThemeConfig } from "../contracts/theme.ts";
+import { isDeepStrictEqual } from "node:util";
+import { designs, fontIds, type ThemeInfo, type Design, type ThemeConfig, type ThemeLibrary } from "../contracts/theme.ts";
 export type { ThemeConfig } from "../contracts/theme.ts";
 import { themes, palettes, colorNames, type Palette } from "./palettes.ts";
 import { initialPlugins, optionsForPlugins, type Plugins } from "./plugins.ts";
@@ -20,6 +21,60 @@ export function defaultTheme(plugins:Plugins) {
   const options = pluginCatalog(plugins);
   return availableTheme({...initialTheme,enabled:{theme:initialTheme.enabled.theme,
     scene:options.scene.map(p=>p.id),motion:options.motion.map(p=>p.id)}},plugins);
+}
+
+export function themeLibrary(saved:ThemeLibrary|ThemeConfig,plugins=initialPlugins):ThemeLibrary {
+  if ("profiles" in saved) return {...saved,profiles:Object.fromEntries(
+    Object.entries(saved.profiles).map(([id,profile])=>[id,availableTheme(profile,plugins)]))};
+  const minimal = structuredClone(defaultTheme(plugins));
+  minimal.animated=false;
+  minimal.logo=saved.logo;
+  return {active:"journal",profiles:{journal:availableTheme(saved,plugins),minimal}};
+}
+
+function validateInfo(info:ThemeInfo) {
+  if (!info || Object.keys(info).length!==6 || info.kind!=="theme" || info.api!==1 ||
+      typeof info.id!=="string" || !/^[a-z][a-z0-9-]{0,63}$/.test(info.id) ||
+      Object.hasOwn(designs,info.id) || Object.hasOwn(Object.prototype,info.id) ||
+      typeof info.base!=="string" || !Object.hasOwn(designs,info.base) ||
+      typeof info.version!=="string" || !/^\d{1,4}\.\d{1,4}\.\d{1,4}$/.test(info.version) ||
+      typeof info.name!=="string" || !info.name.trim() || info.name.length>40)
+    throw new Error("主题包标识、名称、版本或基础布局无效。");
+}
+
+function parseProfile(config:unknown,base:Design,plugins:Plugins) {
+  const profile=parseTheme(config,plugins);
+  if (base==="minimal" && (profile.animated || profile.mirror)) throw new Error("Minimal 仅支持静态单栏布局。");
+  return profile;
+}
+
+export function parseThemePack(input:unknown,plugins=initialPlugins) {
+  if (!input || typeof input!=="object") throw new Error("请选择 JSON 主题包。");
+  const {config,...info}=input as ThemeInfo & {config:ThemeConfig};
+  validateInfo(info);
+  const profile=parseProfile({...config,logo:""},info.base,plugins);
+  const {logo,...supported}=profile;
+  if (!isDeepStrictEqual(config,supported)) throw new Error("主题包只能包含支持的外观设置，请移除脚本、媒体和额外字段。");
+  return {info,profile};
+}
+
+export function parseThemeDocument(input:unknown,plugins=initialPlugins) {
+  if (!input || typeof input!=="object" || !("profiles" in input || "active" in input))
+    return parseTheme(input,plugins);
+  const {active,profiles,imports={}} = input as ThemeLibrary;
+  if (!imports || typeof imports!=="object" || Array.isArray(imports) || Object.keys(imports).length>16)
+    throw new Error("最多安装 16 个导入主题。");
+  const ids=[...Object.keys(designs),...Object.keys(imports)];
+  if (!ids.includes(active) || !profiles || Object.keys(profiles).length!==ids.length)
+    throw new Error("请选择已安装的主题并保留全部主题设置。");
+  const result:ThemeLibrary={active,profiles:{}};
+  for (const [id,info] of Object.entries(imports)) {
+    validateInfo(info);
+    if (id!==info.id) throw new Error("主题标识不匹配。");
+    (result.imports??={})[id]=info;
+  }
+  for (const id of ids) result.profiles[id]=parseProfile(profiles[id],imports[id]?.base ?? id as Design,plugins);
+  return result;
 }
 
 // Reconcile saved choices after installing or removing themes and plugins.

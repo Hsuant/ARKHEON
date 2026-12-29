@@ -10,12 +10,16 @@ import { flip } from "../../plugins/motion/flip";
 import SceneHost from "../../scene/SceneHost";
 import type { ScenePlugin } from "../../scene/plugin";
 import type { ThemeConfig } from "../../models/theme";
+import type { PageLink } from "../../contracts/pages";
 import { preferenceKey, preferences, type Policy, type Settings } from "../../contracts/appearance";
 
 type Choices = Partial<Settings>;
-type Props = { plugins:Plugins; config:ThemeConfig; preview?:boolean; policy:Policy; children:React.ReactNode };
+type Props = { plugins:Plugins; config:ThemeConfig; preview?:boolean; policy:Policy; children:React.ReactNode;pages?:PageLink[] };
 type Controls = {
+  pages:PageLink[];
+  plugins:Plugins;
   comments:boolean;
+  setStaticPage:(value:boolean)=>void;
   config:ThemeConfig;
   preview:boolean;
   policy:Policy;
@@ -38,7 +42,7 @@ function save(choices:Choices) {
   } catch { return false; }
 }
 
-export default function Experience({ plugins, config, preview=false, policy, children }:Props) {
+export default function Experience({ plugins, config, preview=false, policy, children, pages=[] }:Props) {
   const [choices,setChoices] = useState<Choices>({});
   function applyChoices(next:Choices) {
     const {theme,scene} = {...policy.defaults,...next};
@@ -64,7 +68,8 @@ export default function Experience({ plugins, config, preview=false, policy, chi
     media.addEventListener("change",update);
     return ()=>media.removeEventListener("change",update);
   },[]);
-  const reduced = !config.animated || !!systemReduced;
+  const [staticPage,setStaticPage] = useState(false);
+  const reduced = staticPage || !config.animated || !!systemReduced;
   const [webgl,setWebgl] = useState(false);
   const [plugin,setPlugin] = useState<ScenePlugin|null>(null);
   const [effects,setEffects] = useState(flip);
@@ -142,7 +147,7 @@ export default function Experience({ plugins, config, preview=false, policy, chi
   const motion = useMemo(()=>configureMotion(effects,version,amount),[effects,version,amount]);
   const scene = plugins[settings.scene];
   const {circuit,mist,gold} = config.colors[settings.theme];
-  return <Appearance.Provider value={{ comments:plugins.comments?.enabled===true, config, preview, settings, policy, change, loading, notice }}>
+  return <Appearance.Provider value={{ plugins,pages,setStaticPage,comments:plugins.comments?.enabled===true, config, preview, settings, policy, change, loading, notice }}>
     <SceneHost scale={scene.amount/100} plugin={plugin} effects={motion} reduced={reduced} theme={settings.theme+circuit+mist+gold}>{children}</SceneHost>
   </Appearance.Provider>;
 }

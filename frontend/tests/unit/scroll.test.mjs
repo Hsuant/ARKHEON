@@ -6,7 +6,20 @@ import { flip } from "../../src/plugins/motion/flip.ts";
 import { glide } from "../../src/plugins/motion/glide.ts";
 
 const tops = [0, 790, 1690, 2600];
-const anchors = tops.map((y, i) => ({ x: i % 2 ? 240 : 800, y: 460, size: 480 - i * 40 }));
+const anchors = tops.map((y, i) => ({ frame:["cover","feature","topics","archive"][i], x: i % 2 ? 240 : 800, y: 460, size: 480 - i * 40 }));
+
+test("poses follow single, reordered and repeated sheets",()=>{
+  for (const order of [[2],[3,0,1],[2,1,2,3,0,1]]) {
+    const layout=order.map(i=>anchors[i]);
+    order.forEach((frame,index)=>{
+      const pose=poseAt(index,layout,false,2);
+      assert.equal(pose.yaw,poseAt(frame,anchors,false).yaw);
+      assert.equal(pose.focus,frame===2 ? 2 : -1);
+      assert.equal(pose.x,layout[index].x);
+      assert.ok(Object.values(pose).every(Number.isFinite));
+    });
+  }
+});
 
 test("sections of different heights, including overscroll", () => {
   assert.deepEqual([-40, ...tops, 3000].map(y => progressAt(y,tops)), [0,0,1,2,3,3]);

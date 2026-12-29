@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { countVisit, trafficRows } from "../storage/metrics.ts";
+import { pageLinks } from "../storage/pages.ts";
 
 export const dayMs = 86400000;
 export const dayOf = (time:number)=>new Date(time+8*3600000).toISOString().slice(0,10);
@@ -11,7 +12,8 @@ export function recordView(input:unknown,articleExists:(id:string)=>boolean,now=
   if (typeof session!=="string" || !/^[\da-f]{32}$/.test(session) || !sources.includes(source) ||
       typeof path!=="string") return false;
   const id = path.match(/^\/articles\/([a-zA-Z0-9_-]{1,100})$/)?.[1];
-  if (id ? !articleExists(id) : !paths.includes(path)) return false;
+  const custom = path.startsWith("/p/") && pageLinks().some(page=>page.id===path.slice(1));
+  if (id ? !articleExists(id) : !paths.includes(path) && !custom) return false;
   const day = dayOf(now);
   const digest = createHash("sha256").update(day+session).digest("hex");
   return countVisit(digest,path,source,day,now,now-dayMs,dayOf(now-179*dayMs));

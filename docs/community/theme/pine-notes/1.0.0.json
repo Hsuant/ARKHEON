@@ -1,0 +1,65 @@
+{
+  "kind": "theme",
+  "api": 1,
+  "id": "pine-notes",
+  "name": "松间",
+  "version": "1.0.0",
+  "base": "minimal",
+  "config": {
+    "defaults": {
+      "theme": "sage",
+      "scene": "transformer",
+      "motion": "flip"
+    },
+    "enabled": {
+      "theme": [
+        "academia",
+        "midnight",
+        "sage"
+      ],
+      "scene": [
+        "transformer",
+        "embedding"
+      ],
+      "motion": [
+        "flip",
+        "glide"
+      ]
+    },
+    "colors": {
+      "academia": {
+        "paper": "#f8f6ef",
+        "ink": "#191b20",
+        "muted": "#61605b",
+        "blue": "#294e89",
+        "circuit": "#244577",
+        "mist": "#94c1fb",
+        "gold": "#f7bd86"
+      },
+      "midnight": {
+        "paper": "#101824",
+        "ink": "#eef2fb",
+        "muted": "#afbcd1",
+        "blue": "#a0cdff",
+        "circuit": "#7dbfff",
+        "mist": "#597dc4",
+        "gold": "#f2bc82"
+      },
+      "sage": {
+        "paper": "#f2f4ef",
+        "ink": "#152f29",
+        "muted": "#485e53",
+        "blue": "#275950",
+        "circuit": "#175941",
+        "mist": "#81cbb3",
+        "gold": "#b17749"
+      }
+    },
+    "heading": "song",
+    "body": "hei",
+    "size": 105,
+    "margin": 7,
+    "mirror": false,
+    "animated": false
+  }
+}

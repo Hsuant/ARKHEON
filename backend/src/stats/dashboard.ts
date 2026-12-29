@@ -9,7 +9,7 @@ import { trafficReport } from "./traffic.ts";
 
 export async function dashboard(period:number):Promise<Report> {
   const days = [7,30,90].includes(period) ? period : 7;
-  const [catalog,{policy}] = await Promise.all([loadCatalog(),loadAppearance()]);
+  const [catalog,{policy,config,name}] = await Promise.all([loadCatalog(),loadAppearance()]);
   const {drafts,media,activity,bytes} = dashboardStats();
   const now = Date.now();
   const plugins = Object.values(published("plugins") ?? initialPlugins);
@@ -18,7 +18,8 @@ export async function dashboard(period:number):Promise<Report> {
   const current = (key:"scene"|"theme")=>policy.options[key].find(item=>item.id===policy.defaults[key])!.label;
   return {
     now,days,overview:{articles:catalog.length,drafts,external:externalArticles(),media,
-      theme:current("theme"),scene:current("scene"),enabled:plugins.filter(p=>p.enabled).length,installed:plugins.length},
+      theme:name,scene:current("theme")+(config.design==="minimal" ? "" : " · "+current("scene")),
+      enabled:plugins.filter(p=>p.enabled).length,installed:plugins.length},
     ...traffic,ranking:traffic.ranking.map(row=>({...row,id:ids.get(row.id) ?? row.id})),activity,
     system:{uptime:Math.floor(process.uptime()),memory:process.memoryUsage.rss(),database:bytes},
   };

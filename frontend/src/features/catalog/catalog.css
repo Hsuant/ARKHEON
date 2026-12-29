@@ -1,4 +1,9 @@
 .catalog-group { margin-top:clamp(32px,5svh,68px); }
+.catalog[data-compact] .catalog-cards { display:block; }
+.catalog[data-compact] .article-card article { padding:14px 30px 14px 0; border-top:1px solid var(--hair); }
+.catalog[data-compact] .card-notes { display:none; }
+.catalog[data-compact] .article-card time { margin:0; }
+.catalog[data-compact] .card-arrow { top:20px; }
 .catalog-group h2 { display:flex; gap:16px; align-items:baseline; margin:0 0 14px; font-size:clamp(27px,2.3vw,40px); }
 .catalog-group h2 small { font:14px var(--sans); color:var(--muted); letter-spacing:0; }
 .archive-view .catalog-group h2 { font:italic clamp(48px,4vw,72px)/1 var(--roman); color:var(--blue); }

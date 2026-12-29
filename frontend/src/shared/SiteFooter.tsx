@@ -29,12 +29,12 @@ export default function SiteFooter({ content, preview=false }:{ content:FooterCo
   return <footer className="site-footer" aria-label="站点页脚">
     <div className="footer-main">
       <div className="footer-brand">
-        {preview ? <a>{brand}</a> : <Link href="/#cover">{brand}</Link>}
+        {preview ? <a>{brand}</a> : <Link href="/">{brand}</Link>}
         {description && <p>{description}</p>}
       </div>
       {groups.some(group=>group.links.length>0) && <nav aria-label="页脚导航">
         {groups.map(({ title, links },i)=>links.length>0 && <div key={i}>
-          <h2><i aria-hidden="true">{String(i+1).padStart(2,"0")}</i>{title}</h2>
+          <h2>{title}</h2>
           <Links links={links} preview={preview}/>
         </div>)}
       </nav>}
@@ -42,9 +42,7 @@ export default function SiteFooter({ content, preview=false }:{ content:FooterCo
     </div>
     {(copyright || links.length>0 || tagline) && <div className="footer-meta">
       {copyright && <small>
-        <svg width="22" height="22" viewBox="0 0 36 36" aria-hidden="true">
-          <path d="m18 3 16 9-16 9-16-9zM2 18l16 9 16-9M2 24l16 9 16-9" stroke="currentColor" fill="none" strokeWidth="1.8"/>
-        </svg>
+        <img src="/icon.svg" width="22" height="22" alt="" style={{colorScheme:"dark"}}/>
         {copyright}
       </small>}
       {links.length>0 && <Links links={links} preview={preview}/>}
