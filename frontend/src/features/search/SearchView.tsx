@@ -74,7 +74,7 @@ export default function SearchView({initial}:{initial:Results}) {
       </div>
       {incomplete && <p>部分文章暂时无法读取，结果可能不完整。</p>}
       {results.map(hit => <Link className="search-hit" key={hit.id}
-        href={articlePath(hit.articleId ?? hit.id)+from+(hit.chapterId ? "#chapter-"+encodeURIComponent(hit.chapterId) : "")}>
+        href={articlePath(hit.articleId)+from+(hit.chapterId ? "#chapter-"+encodeURIComponent(hit.chapterId) : "")}>
         <div className="hit-meta">
           <Highlight text={hit.topic} query={query}/>
           {hit.chapterTitle && <span> / <Highlight text={hit.chapterTitle} query={query}/></span>}

@@ -19,3 +19,8 @@ export async function updateImages(ids:string[],fields?:{category:string;name?:s
   await request(path,{method:fields ? "PATCH" : "DELETE",headers:{"Content-Type":"application/json"},
     body:JSON.stringify({ids,...fields})});
 }
+
+export async function updateCategory(category:string,remove:boolean) {
+  await request(path,{method:remove ? "DELETE" : "PATCH",headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({type:"category",category})});
+}

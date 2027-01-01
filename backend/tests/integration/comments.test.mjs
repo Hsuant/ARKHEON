@@ -59,12 +59,14 @@ test("SQLite enforces reply targets and pinning even outside the HTTP layer",()=
 test("enabled discussions publish safe text immediately and protect all management actions",async()=>{
   const password = randomBytes(24).toString("hex");
   await setPassword(password);
-  const {token} = await authenticate("admin",password);
+  const next = randomBytes(24).toString("hex");
+  const {token} = await authenticate("admin",password,{username:"writer",password:next,confirm:next});
   const headers = {origin,"content-type":"application/json"};
   const admin = {...headers,cookie:"arkheon-session="+token};
   const [a,b] = localCatalog();
   const path = base+"/api/comments?article=";
   const url = path+a.articleId;
+  const board = path+"%2Fguestbook";
   const queue = base+"/admin/api/comments";
   const post = (data,target=url,h=headers)=>fetch(target,{method:"POST",headers:h,body:JSON.stringify(data)});
   const get = async(target=url,h={})=>(await fetch(target,{headers:h})).json();
@@ -73,6 +75,7 @@ test("enabled discussions publish safe text immediately and protect all manageme
   const inNavigation = async()=> (await get(base+"/admin/api/session",admin)).commentsEnabled;
   assert.equal(await inNavigation(),false);
   assert.equal((await fetch(url)).status,404);
+  assert.equal((await fetch(board)).status,404);
   assert.equal((await fetch(queue,{headers:admin})).status,404);
   assert.equal((await post({},queue,admin)).status,404);
   commit("plugins",0,plugins,false);
@@ -120,6 +123,19 @@ test("enabled discussions publish safe text immediately and protect all manageme
   const moderate = (row,action)=>post({id:row.id,revision:row.revision,action},queue,admin);
   const reply = {name:"乙",text:"回复",parent:first.id};
   const owner = (row,text,action="reply",h=admin)=>post({id:row.id,revision:row.revision,action,text},queue,h);
+  assert.equal((await post(reply,board)).status,409);
+  assert.equal((await post({name:"访客",text:"Scam"},board)).status,422);
+  assert.equal((await post({name:"访客",text:"路过问好"},board)).status,201);
+  const message = (await get(queue,admin)).items[0];
+  assert.equal(message.article,"/guestbook");
+  assert.equal(message.title,"留言板");
+  assert.equal((await post({...reply,parent:message.id})).status,409);
+  assert.equal((await owner(message,"欢迎来访")).status,201);
+  assert.equal((await get(board)).items[0].replies[0].text,"欢迎来访");
+  assert.equal((await get()).total,1);
+  const updated = (await get(queue,admin)).items.find(item=>item.id===message.id);
+  assert.equal((await moderate(updated,"delete")).status,200);
+  assert.equal((await get(board)).total,0);
   assert.equal((await post({...reply,text:"Scam"})).status,422);
   assert.equal((await owner(first,"回复测试推广")).status,422);
   assert.deepEqual((await get(queue,admin)).items,[first]);

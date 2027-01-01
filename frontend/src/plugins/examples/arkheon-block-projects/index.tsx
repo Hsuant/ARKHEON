@@ -4,7 +4,7 @@ import { articlePath } from "../../../shared/paths";
 
 export default function Projects({title,subtitle,text,items,articles}:BlockProps) {
   const projects = items.length ? items : articles.slice(0,3).map(a=>({
-    title:a.title,detail:a.summary,year:a.date,href:articlePath(a.articleId ?? a.id),
+    title:a.title,detail:a.summary,year:a.date,href:articlePath(a.articleId),
   }));
   return <>
     <h2>{title}{subtitle && <small>{subtitle}</small>}</h2>

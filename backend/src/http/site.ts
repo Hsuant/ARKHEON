@@ -15,27 +15,6 @@ import { livePage as storedPage, pageLinks } from "../storage/pages.ts";
 import { customPage } from "../contracts/pages.ts";
 import { defaultSettings, published, readingSettings } from "../services/documentsService.ts";
 
-// Resolve author-entered links on the public copy only. Markdown code stays literal.
-async function articleLinks(texts:string[]) {
-  const paths = new Set<string>();
-  for (const text of texts) {
-    for (const [path] of text.matchAll(/\/articles\/[a-zA-Z0-9_-]+/g)) paths.add(path);
-  }
-  if (!paths.size) return {};
-  const links:Record<string,string> = {};
-  for (const {id,articleId} of await loadCatalog()) {
-    if (articleId && paths.has("/articles/"+id)) links["/articles/"+id]="/articles/"+articleId;
-  }
-  return links;
-}
-
-async function resolveLinks(items:{href?:string}[]) {
-  const links = await articleLinks(items.map(item=>item.href ?? ""));
-  for (const item of items) {
-    if (item.href) item.href=item.href.replace(/^\/articles\/[\w-]+(?=[?#]|$)/,path=>links[path] ?? path);
-  }
-}
-
 function livePage(id:string) {
   const page=storedPage(id);
   if (!page) return null;
@@ -49,6 +28,7 @@ export async function site(request:Request,resource:string,preview?:{size:number
   switch (resource) {
     case "settings": return json(published("settings") ?? defaultSettings());
     case "sitemap": return json((await loadCatalog()).map(article=>article.articleId));
+    case "rss": return json((await loadCatalog()).toSorted((a,b)=>b.date.localeCompare(a.date)).slice(0,20));
     case "pages": return json(pageLinks().map(page=>page.id));
     case "page": {
       const id=query.get("id") ?? "";
@@ -56,9 +36,7 @@ export async function site(request:Request,resource:string,preview?:{size:number
     }
     case "layout": {
       const [appearance,footer] = await Promise.all([loadAppearance(cookie(request,preferenceKey)),loadFooter()]);
-      const copy = structuredClone(footer);
-      if (copy) await resolveLinks([...copy.links,...copy.groups.flatMap(group=>group.links)]);
-      return json({...appearance,footer:copy,pages:pageLinks().filter(page=>page.navigation)});
+      return json({...appearance,footer,pages:pageLinks().filter(page=>page.navigation)});
     }
     case "blockarticles": return json((await loadIssue()).articles.slice(0,6).map(summary));
     case "issue": return json(await homeIssue());
@@ -92,13 +70,10 @@ export async function site(request:Request,resource:string,preview?:{size:number
       const presentation = readingSettings(article);
       if (resource==="readinglinks") return json(presentation.related || presentation.adjacent
         ? readingLinks(await loadCatalog(),article.id,presentation) : {related:[]});
-      const links = await articleLinks(article.chapters.map(c=>c.markdown ?? ""));
-      return json({...article,presentation,...(Object.keys(links).length ? {links} : {})});
+      return json({...article,presentation});
     }
     case "about": {
-      const profile = structuredClone(publicProfile(await loadAbout()));
-      await resolveLinks(profile.sections.flatMap(section=>section.items ?? []));
-      return json({...profile,layout:livePage("about")});
+      return json({...publicProfile(await loadAbout()),layout:livePage("about")});
     }
     case "search": {
       const q = query.get("q")?.trim() ?? "";

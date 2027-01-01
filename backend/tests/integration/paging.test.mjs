@@ -36,6 +36,9 @@ test("existing posts are indexed on upgrade and readers observe other processes'
   assert.equal(localArticle(article.id).title,"旧版本");
   const originalId = localArticle(article.id).articleId;
   assert.ok(originalId);
+  assert.equal(await get("article?id="+article.id),null);
+  assert.equal((await route(new Request("http://local/api/articles/"+article.id))).status,404);
+  assert.equal((await route(new Request("http://local/api/articles/"+originalId))).status,200);
   assert.equal(localIssue().articles[0].title,"旧版本");
   const child = spawnSync(process.execPath,["--input-type=module","-e",`
     import {savePost} from "${new URL("../../src/services/articlesService.ts",import.meta.url)}";
@@ -86,7 +89,8 @@ test("catalog, search and editor paginate after filtering and preserve global fa
   assert.equal(search.hits.length,5);
   assert.ok(!("catalog" in search));
   assert.equal((await get("search?tag=甲&page=2")).hits.length,5);
-  const page = postPage(query("q=PAGE&category=分页&state=2&page=2"));
+  assert.equal(postPage(query("q=PAGE&category=分页")).total,0);
+  const page = postPage(query("q=分页测试&category=分页&state=2&page=2"));
   assert.equal(page.total,29);
   assert.equal(page.items.length,5);
   assert.ok(page.options.tags.includes("银河"));
@@ -94,6 +98,17 @@ test("catalog, search and editor paginate after filtering and preserve global fa
   const all = postPage(query(""));
   const tail = postPage(query("page=2"));
   assert.equal(new Set([...all.items,...tail.items].map(a=>a.id)).size,all.total);
+});
+
+test("RSS selects the 20 newest public summaries by article date",async()=>{
+  for (let day=21;day>=1;day--) {
+    writePost({...article,id:"rss"+day,date:"2026-02-"+String(day).padStart(2,"0")},0,"publish");
+  }
+  writePost({...article,id:"rss21",title:"未发布的修改"},1,"draft");
+  const items = await get("rss");
+  assert.deepEqual(items.map(a=>a.id),Array.from({length:20},(_,i)=>"rss"+(21-i)));
+  assert.equal(items[0].title,article.title);
+  assert.ok(!("chapters" in items[0]));
 });
 
 test("out-of-range queries return JSON errors and reader preferences remain private",async()=>{

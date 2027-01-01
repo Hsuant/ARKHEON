@@ -1,8 +1,8 @@
-import { articleSlug, externalArticles, localIssue, localArticle, localCatalog } from "../services/articlesService.ts";
+import { publicArticle, externalArticles, localIssue, localArticle, localCatalog } from "../services/articlesService.ts";
 import type { Article, ArticleSummary, Issue } from "../contracts/article.ts";
 import { validImage } from "../domain/manuscript.ts";
 import { parseReading } from "../domain/reading.ts";
-import { slugId } from "../domain/articleId.ts";
+import { hashedArticleId } from "../domain/articleId.ts";
 
 export interface IssueSource {
   read(): Promise<Issue>;
@@ -21,7 +21,7 @@ export function summary(a: ArticleSummary): ArticleSummary {
     || (tags != null && (!Array.isArray(tags) || !tags.every(valid)))) {
     throw new Error("Invalid article summary");
   }
-  const articleId = typeof a.articleId==="string" && /^[a-zA-Z0-9_-]{1,100}$/.test(a.articleId) ? a.articleId : slugId(id);
+  const articleId = typeof a.articleId==="string" && /^[a-zA-Z0-9_-]{1,100}$/.test(a.articleId) ? a.articleId : hashedArticleId(id);
   return { id, articleId, title, summary, topic, date, author, cover:validImage(a.cover) ? a.cover : undefined, category:category ?? topic, tags:Array.from(new Set(tags)) };
 }
 
@@ -122,13 +122,14 @@ export async function loadCatalog(issue=remoteIssue): Promise<ArticleSummary[]> 
 }
 
 export async function loadPublicArticle(key:string) {
-  if (!externalArticles()) return localArticle(articleSlug(key));
+  if (!externalArticles()) return publicArticle(key);
   let issue:ReturnType<typeof remoteIssue>|undefined;
   const readIssue = ()=>issue ??= remoteIssue();
   const catalog = await loadCatalog(readIssue);
-  const entry = catalog.find(a=>a.articleId===key) ?? catalog.find(a=>a.id===key);
+  const entry = catalog.find(a=>a.articleId===key);
   const article = await loadArticle(entry?.id ?? key,readIssue);
-  return article && entry ? {...article,articleId:entry.articleId} : article;
+  if (!article || (!entry && article.articleId!==key)) return null;
+  return {...article,articleId:key};
 }
 
 export async function loadArticle(id: string,readIssue=remoteIssue): Promise<Article | null> {

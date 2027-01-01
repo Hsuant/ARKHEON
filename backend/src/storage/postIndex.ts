@@ -2,7 +2,7 @@ import type { DatabaseSync } from "node:sqlite";
 import type { Article } from "../contracts/article.ts";
 import type { Manuscript } from "../contracts/manuscript.ts";
 import { searchText } from "../domain/match.ts";
-import { slugId } from "../domain/articleId.ts";
+import { hashedArticleId } from "../domain/articleId.ts";
 
 // Stable integer keys for FTS even when posts is vacuumed. Only live text is indexed.
 export function preparePostIndex(db:DatabaseSync) {
@@ -22,7 +22,13 @@ export function preparePostIndex(db:DatabaseSync) {
     db.exec("CREATE UNIQUE INDEX IF NOT EXISTS posts_article_id ON posts(articleId)");
     const assign = db.prepare("UPDATE posts SET articleId=? WHERE id=?");
     for (const row of db.prepare("SELECT id FROM posts WHERE articleId IS NULL").all())
-      assign.run(slugId(String(row.id)),row.id);
+      assign.run(hashedArticleId(String(row.id)),row.id);
+    if (db.prepare("PRAGMA user_version").get()!.user_version===0) {
+      const update = db.prepare("UPDATE post_index SET searchable=? WHERE seq=?");
+      for (const row of db.prepare("SELECT seq,editor FROM post_index").iterate())
+        update.run(editorText(JSON.parse(String(row.editor))),row.seq);
+      db.exec("PRAGMA user_version=1");
+    }
     const missing = db.prepare(`SELECT p.id,p.draft,p.live,p.revision FROM posts p
       LEFT JOIN post_index i ON i.id=p.id WHERE i.revision IS NOT p.revision`);
     for (const row of missing.iterate()) {
@@ -35,11 +41,15 @@ export function preparePostIndex(db:DatabaseSync) {
   }
 }
 
-export function indexPost(db:DatabaseSync,draft:Manuscript,revision:number,live:Article|null|undefined) {
+function editorText({title,topic,tags,category}:Manuscript) {
+  return [title,topic,tags,category].join(" ").toLowerCase();
+}
+
+export function indexPost(db:DatabaseSync,draft:Manuscript,revision:number,live:Omit<Article,"articleId">|null|undefined) {
   const {id,title,topic,category,tags,date} = draft;
   const row = db.prepare(`INSERT INTO post_index(id,revision,editor,searchable) VALUES (?,?,?,?)
     ON CONFLICT(id) DO UPDATE SET revision=excluded.revision,editor=excluded.editor,searchable=excluded.searchable RETURNING seq`)
-    .get(id,revision,JSON.stringify({id,title,topic,category,tags,date}),[title,topic,id,tags,category].join(" ").toLowerCase())!;
+    .get(id,revision,JSON.stringify({id,title,topic,category,tags,date}),editorText(draft))!;
   if (live===undefined) return; // Saving an existing draft leaves its publication untouched.
   db.prepare("DELETE FROM post_search WHERE rowid=?").run(row.seq);
   let summary = null;

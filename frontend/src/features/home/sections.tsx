@@ -72,7 +72,7 @@ function LeadStory({lead,block}:{lead?:ArticleSummary;block:Block<"feature">}) {
       {lead.cover && <img className="story-cover" src={lead.cover} alt=""/>}
       <h2>{lead.title}</h2>
       <p>{lead.summary}</p>
-      <Link className="pill" href={articlePath(lead.articleId ?? lead.id)}>{block.button || "阅读全文"} <Arrow /></Link>
+      <Link className="pill" href={articlePath(lead.articleId)}>{block.button || "阅读全文"} <Arrow /></Link>
     </div>
   );
 }
@@ -88,7 +88,7 @@ function Topics({ issue, block, highlight }: {
       <i className="kicker">In this issue</i>
       <h2>{block.title}</h2>
       {issue.articles.slice(0,block.limit).map((article,i) =>
-        <Link key={article.id} className="topic" data-animated={!reduced || undefined} href={articlePath(article.articleId ?? article.id)}
+        <Link key={article.id} className="topic" data-animated={!reduced || undefined} href={articlePath(article.articleId)}
           onPointerEnter={e=>{if (e.pointerType==="mouse") highlight(i);}} onPointerLeave={()=>highlight(-1)}
           onFocus={() => highlight(i)} onBlur={() => highlight(-1)}>
           <i>0{i+1}</i><span><small>{article.topic}</small>{article.title}</span><Arrow />
@@ -103,7 +103,7 @@ function Archive({ issue,block,first }: { issue:IssueIndex;block:Block<"archive"
     <div className="index">
       <i className="kicker">{block.type==="list" ? "Recent posts" : "Archive"}</i>
       <h2 className={block.title ? "index-title" : undefined}>{block.title || issue.year}</h2>
-      {issue.articles.slice(0,block.limit==="all" ? undefined : block.limit).map(a => <Link className="entry" key={a.id} href={articlePath(a.articleId ?? a.id)}>
+      {issue.articles.slice(0,block.limit==="all" ? undefined : block.limit).map(a => <Link className="entry" key={a.id} href={articlePath(a.articleId)}>
         <time dateTime={a.date}>{a.date.slice(5).replace("-"," / ")}</time><span>{a.title}</span><Arrow />
       </Link>)}
       <div className="flex items-center justify-between">

@@ -7,7 +7,7 @@ import { validImage } from "../../models/manuscript";
 import "./markdown.css";
 
 // Only render known elements. Raw HTML stays text, including during preview.
-function Markdown({text,query="",preview=false,links}:{text:string;query?:string;preview?:boolean;links?:Record<string,string>}) {
+function Markdown({text,query="",preview=false}:{text:string;query?:string;preview?:boolean}) {
   function render(tokens:Token[]):ReactNode {
     return tokens.map((token,key)=>{
       const t = token as MarkedToken;
@@ -27,10 +27,7 @@ function Markdown({text,query="",preview=false,links}:{text:string;query?:string
         case "checkbox": return <input key={key} type="checkbox" checked={t.checked} readOnly disabled/>;
         case "code": return <pre key={key}><code><Highlight text={t.text} query={query}/></code></pre>;
         case "codespan": return <code key={key}><Highlight text={t.text} query={query}/></code>;
-        case "link": {
-          const href = t.href.replace(/^\/articles\/[\w-]+(?=[?#]|$)/,path=>links?.[path] ?? path);
-          return <a key={key} href={!preview && validHref(href) ? href : undefined}>{inner()}</a>;
-        }
+        case "link": return <a key={key} href={!preview && validHref(t.href) ? t.href : undefined}>{inner()}</a>;
         case "image": return validImage(t.href) ? <img key={key} loading="lazy" src={preview ? previewUrl(t.href) : t.href} alt={t.text}/> : t.text;
         case "table": {
           const cells = (row:Tokens.TableCell[],Tag:"th"|"td")=>row.map((c,i)=><Tag key={i}>{render(c.tokens)}</Tag>);

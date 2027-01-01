@@ -1,7 +1,7 @@
 import { queryError } from "../contracts/keywords.ts";
 import { signedIn } from "./access.ts";
 import { pluginModule, refreshNpm } from "../services/npmPlugins.ts";
-import { articleSlug, localArticle, localCatalog, localIssue, publishedCover } from "../services/articlesService.ts";
+import { publicArticle, localCatalog, localIssue, publishedCover } from "../services/articlesService.ts";
 import { publicProfile } from "../domain/profile.ts";
 import { readImage } from "../services/mediaService.ts";
 import { localAbout } from "../sources/about.ts";
@@ -57,7 +57,7 @@ export async function route(request:Request) {
   switch (match[1]) {
     case "api/site": return site(request,id);
     case "api/articles": {
-      const article = localArticle(articleSlug(id));
+      const article = publicArticle(id);
       return Response.json(article,{status:article ? 200 : 404});
     }
     case "api/covers": {

@@ -1,5 +1,5 @@
 import { signedIn } from "./access.ts";
-import { manageMedia, queryMedia, storeImage } from "../services/mediaService.ts";
+import { manageCategory, manageMedia, queryMedia, storeImage } from "../services/mediaService.ts";
 import { uploadLimit } from "../contracts/media.ts";
 
 const denied = ()=>Response.json({error:"请重新登录编辑室。"},{status:401});
@@ -24,7 +24,10 @@ export async function POST(request:Request) {
 async function modify(request:Request) {
   if (!signedIn(request)) return denied();
   try {
-    manageMedia(await request.json(),request.method==="DELETE");
+    const input = await request.json();
+    const remove = request.method==="DELETE";
+    if (input?.type==="category") manageCategory(input.category,remove);
+    else await manageMedia(input,remove);
     return Response.json({ok:true});
   } catch (err) { return invalid(err); }
 }

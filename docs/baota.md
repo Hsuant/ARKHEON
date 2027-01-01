@@ -98,7 +98,7 @@ runuser -u www -- env HOME=/www/arkheon-data PATH="$PATH" npm run setup
 runuser -u www -- env HOME=/www/arkheon-data PATH="$PATH" npm --prefix /www/arkheon-data/plugins ci --ignore-scripts
 ```
 
-**仅新站执行一次**以下命令。保存终端生成的随机密码，管理员账号为 `admin`。旧站沿用原账号。
+**仅新站执行一次**以下命令。保存终端生成的初始化密码，首次访问后台时必须设置新账号和强密码。旧站沿用原账号。
 
 ```sh
 cd /www/wwwroot/arkheon
@@ -196,6 +196,8 @@ location / {
 4. 在宝塔中确认两个项目均处于运行状态并已开启开机自启。
 
 ## 备份与升级
+
+原站在后台保存过对象存储凭据时，请在停服前从「站点设置 → 图片存储」下载主密钥加密备份，单独保存备份密码。迁入数据后按[主密钥备份与恢复](editor.md#主密钥备份与恢复)验证并恢复。
 
 **备份**时先停前端，再停后端，完整复制 `/www/arkheon-data/` 和两端的 `.env.local`。另存自定义插件源码、清单和私有安装包，详见 [备份清单](../README.md#哪些文件需要备份)。数据目录在网站目录之外，配置宝塔定时备份时要单独纳入。仅备份源码包无法恢复文章和账号。
 

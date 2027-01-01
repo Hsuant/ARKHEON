@@ -25,11 +25,12 @@ async function read<T>(path:string,tab?:string):Promise<T> {
 }
 
 export const adminData = <T>(resource:string,tab?:string)=>read<T>("/admin/api/"+resource,tab);
-export const adminSession = cache(()=>adminData<{configured:boolean;authenticated:boolean;commentsEnabled:boolean}>("session"));
+export const adminSession = cache(()=>adminData<{configured:boolean;authenticated:boolean;commentsEnabled:boolean;mustReset:boolean;username?:string}>("session"));
 export const mediaData = ()=>read<import("../models/media").MediaPage>("/admin/media/library","media");
 export const loadIssue = ()=>read<HomeIssue>("/api/site/issue");
 export const siteOrigin = cache(async()=>"https://"+(await read<Documents["settings"]>("/api/site/settings")).domain);
 export const sitemapIds = ()=>read<string[]>("/api/site/sitemap");
+export const rssArticles = ()=>read<ArticleSummary[]>("/api/site/rss");
 export const pageIds = ()=>read<string[]>("/api/site/pages");
 export const loadPage = cache((id:string)=>read<PageConfig|null>("/api/site/page?id="+encodeURIComponent(id)));
 export type PageQuery = Record<string,string|string[]|undefined>;

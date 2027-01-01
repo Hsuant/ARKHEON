@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { pageSize, privateUrl, type MediaPage, type MediaItem } from "../../../models/media";
 import { message, sizeLabel } from "../shared/format";
-import { listMedia, updateImages, uploadImage } from "../../../api/media";
+import { listMedia, updateCategory, updateImages, uploadImage } from "../../../api/media";
 import MediaDetails from "./MediaDetails";
 import Icon from "../shared/Icon";
 import "./media.css";
@@ -15,6 +15,7 @@ export default function MediaBrowser({initial,choose,close}:{
   const [q,search] = useState("");
   const [usage,filter] = useState("");
   const [category,group] = useState("");
+  const [newCategory,setNewCategory] = useState<string>();
   const [page,jump] = useState(1);
   const [tick,reload] = useState(0);
   const [selected,select] = useState<string[]>([]);
@@ -51,11 +52,24 @@ export default function MediaBrowser({initial,choose,close}:{
   },[initial,q,category,usage,page,tick]);
 
   function resetSelection() { select([]); move(""); tell(""); fail(""); }
-  function refresh(info:string) {
+  function refresh(info:string,nextCategory="") {
     resetSelection();
     tell(info);
-    group(""); search(""); filter(""); jump(1);
+    group(nextCategory); search(""); filter(""); jump(1);
     reload(n=>n+1);
+  }
+
+  async function editCategory(remove:boolean) {
+    const name = remove ? category : newCategory?.trim();
+    if (!name || busy || (remove && !confirm("删除空分类「"+name+"」？"))) return;
+    lock(true);
+    fail("");
+    try {
+      await updateCategory(name,remove);
+      setNewCategory(undefined);
+      refresh(remove ? "已删除空分类" : "已创建「"+name+"」，现在上传的图片会放入此分类。",remove ? "" : name);
+    } catch (err) { fail(message(err)); }
+    finally { lock(false); }
   }
 
   async function upload(files:File[]) {
@@ -71,7 +85,7 @@ export default function MediaBrowser({initial,choose,close}:{
         if (result.duplicate) duplicates++; else added++;
       } catch (err) { errors.push(file.name+" · "+message(err)); }
     }
-    refresh("新增 "+added+" 张"+(duplicates ? "，已跳过 "+duplicates+" 张重复图片" : ""));
+    refresh("新增 "+added+" 张"+(duplicates ? "，已跳过 "+duplicates+" 张重复图片" : ""),category);
     fail(errors.join("　"));
     lock(false);
   }
@@ -113,7 +127,19 @@ export default function MediaBrowser({initial,choose,close}:{
           <option value="">全部状态</option><option value="public">线上使用</option>
           <option value="draft">仅草稿</option><option value="unused">未引用</option>
         </select>
+        {!choose && <button className="action" disabled={busy} aria-expanded={newCategory!==undefined}
+          onClick={()=>{setNewCategory(newCategory===undefined ? "" : undefined);fail("");tell("");}}>新建分类</button>}
       </div>
+      {newCategory!==undefined && <form className="media-batch media-category" onSubmit={e=>{e.preventDefault();void editCategory(false);}}>
+        <input type="text" aria-label="新分类名称" placeholder="分类名称，最多 40 字" autoFocus maxLength={40}
+          value={newCategory} disabled={busy} onChange={e=>setNewCategory(e.target.value)}/>
+        <button disabled={busy || !newCategory.trim()}>创建并选中</button>
+        <button type="button" disabled={busy} onClick={()=>{setNewCategory(undefined);fail("");}}>取消</button>
+      </form>}
+      {!choose && !loading && category && category!=="未分类" && !q && !usage && !count &&
+        <div className="media-batch"><span>此分类还没有图片</span>
+          <button className="media-remove" disabled={busy} onClick={()=>editCategory(true)}>删除空分类</button>
+        </div>}
       <datalist id="media-groups">{categories.map(c=><option key={c} value={c}/>)}</datalist>
       {!choose && !!items.length && <div className="media-batch">
         <label><input type="checkbox" disabled={busy || loading} checked={items.length===selected.length}
@@ -129,7 +155,7 @@ export default function MediaBrowser({initial,choose,close}:{
       {notice && <p role="status">{notice}</p>}
       {error && <p role="alert">{error}</p>}
       {loading && !items.length ? <p>正在读取图片…</p> : !items.length ?
-        total ? <p className="media-missing">没有匹配的图片，请调整搜索条件。</p> :
+        total && (q || usage) ? <p className="media-missing">没有匹配的图片，请调整搜索条件。</p> :
         <button className="media-drop" disabled={busy} onClick={()=>input.current?.click()}>
           <img src="/cover.webp" alt=""/><strong>拖入图片，或点击上传</strong>
           <span>支持 JPG、PNG 和静态 WebP，每张不超过 12 MB</span>

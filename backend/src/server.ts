@@ -1,6 +1,10 @@
 import { apiServer } from "./http/apiServer.ts";
 import { preparePlugins, refreshNpm } from "./services/npmPlugins.ts";
+import { mediaConfig } from "./storage/mediaConfig.ts";
 
+// Upgrade saved credentials before serving requests, including sites currently using local storage.
+try { mediaConfig(); }
+catch { console.error("图片存储配置加载或升级失败，请检查配置文件、主密钥和文件权限。"); }
 preparePlugins();
 refreshNpm();
 

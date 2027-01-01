@@ -63,13 +63,11 @@ export default function Writer({initial,options,saved,close,restored,backups,rea
     <div className="writer-title">
       <input aria-label="文章标题" value={data.title} placeholder="输入文章标题" disabled={pending || history} onChange={e=>change({title:e.target.value})}/>
       <div className="writer-meta">
-        {!snapshot.revision && !snapshot.live ?
-          <button disabled={blocked} onClick={showSettings}>首次保存前可设置网址</button> :
-          <span>{data.category || "未分类"}　/　{data.topic || "未设置专题"}</span>}
+        <span>{data.category || "未分类"}　/　{data.topic || "未设置专题"}</span>
         {!!snapshot.revision && <button aria-label="历史版本" title={state.dirty ? "请先保存当前修改" : "历史版本"}
           disabled={blocked || state.dirty} onClick={()=>viewHistory(true)}>历史</button>}
         {snapshot.live && <>
-          <a href={articlePath(snapshot.articleId ?? snapshot.data.id)} target="_blank" rel="noopener">查看线上版<Icon name="link" size={14}/></a>
+          {snapshot.articleId && <a href={articlePath(snapshot.articleId)} target="_blank" rel="noopener">查看线上版<Icon name="link" size={14}/></a>}
           <button disabled={blocked || conflict} onClick={()=>write("withdraw")}>撤回发布</button>
         </>}
         <SaveState {...state}/>
@@ -90,7 +88,7 @@ export default function Writer({initial,options,saved,close,restored,backups,rea
     </fieldset>
     <dialog ref={settings} aria-label="文章设置" onClose={()=>configure(false)}>
       {error && <p role="alert">{error}</p>}
-      <PostSettings reading={reading} data={data} articleId={snapshot.articleId} locked={!!snapshot.revision || blocked} options={options} busy={busy} setBusy={setBusy}
+      <PostSettings reading={reading} data={data} articleId={snapshot.articleId} options={options} busy={busy} setBusy={setBusy}
         change={change} close={()=>settings.current?.close()}/>
     </dialog>
   </main>;

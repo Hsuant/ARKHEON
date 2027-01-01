@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import { moderate, reviewQueue, saveFilter } from "../../../api/comments";
-import { filterLimit, pageSize, textLimit, wordLimit, type CommentFilter, type Queue, type Review, type Status } from "../../../contracts/comments";
+import { filterLimit, guestbook, pageSize, textLimit, wordLimit, type CommentFilter, type Queue, type Review, type Status } from "../../../contracts/comments";
 import OwnerBadge from "../../../plugins/comments/OwnerBadge";
 import EmojiPicker from "../../../plugins/comments/EmojiPicker";
 import { articlePath } from "../../../shared/paths";
@@ -149,7 +149,7 @@ export default function CommentDesk({initial}:{initial:Queue}) {
               {!!item.pinned && <small>已置顶</small>}
               <time>{new Date(item.createdAt).toLocaleString("zh-CN",{timeZone:"Asia/Shanghai",hour12:false})}</time>
             </header>
-            <a href={articlePath(item.article)+"#comments"} target="_blank" rel="noopener">{item.title}<Icon name="link" size={14}/></a>
+            <a href={item.article===guestbook ? guestbook : articlePath(item.article)+"#comments"} target="_blank" rel="noopener">{item.title}<Icon name="link" size={14}/></a>
             <p dir="auto">{item.text}</p>
             {(item.parentStatus==="hidden" || item.targetStatus==="hidden") && <small>原留言已隐藏，此回复暂不公开。</small>}
             {reply?.id===item.id ? <form className="owner-compose" onSubmit={event=>{

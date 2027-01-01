@@ -1,5 +1,5 @@
 import { useContext, useEffect, useRef, useTransition } from "react";
-import { CommentsEnabled } from "./AdminNavigation";
+import { AdminName, CommentsEnabled } from "./AdminNavigation";
 import { logout } from "../../../api/editor";
 import { useRouter } from "next/navigation";
 import CommandMenu, {type Command} from "./CommandMenu";
@@ -12,6 +12,7 @@ export default function Rail({page,pending,select,aboutDirty,footerDirty,dirty,n
 }) {
   const router = useRouter();
   const commentsEnabled = useContext(CommentsEnabled);
+  const username = useContext(AdminName);
   const [moving,start] = useTransition();
   const blocked = pending || moving;
   const nav = useRef<HTMLElement>(null);
@@ -51,7 +52,7 @@ export default function Rail({page,pending,select,aboutDirty,footerDirty,dirty,n
         </button>)}
       </nav>
       <a href={page==="profile" ? "/about" : "/"} target="_blank" rel="noopener"><Icon name="link"/>查看博客</a>
-      <div className="account"><span>A</span><div>admin<small>管理员</small></div>
+      <div className="account"><span>{Array.from(username)[0]?.toUpperCase()}</span><div title={username}>{username}<small>管理员</small></div>
         <form action={logout} onSubmit={e=>{
           if (unsaved && !confirm("有未保存的修改，仍要退出登录？")) e.preventDefault();
         }}><button title="退出登录" disabled={blocked}><Icon name="logout"/></button></form>

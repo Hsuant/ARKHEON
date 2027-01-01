@@ -1,12 +1,12 @@
 import { logActivity } from "../storage/activity.ts";
 import { randomUUID } from "node:crypto";
-import { slugId } from "../domain/articleId.ts";
+import { hashedArticleId } from "../domain/articleId.ts";
 import { published } from "../storage/documentStore.ts";
 import { compileArticle, fromArticle, validateDraft } from "../domain/manuscript.ts";
 import { articleImages } from "../domain/markdown.ts";
 import { transaction, publicRead } from "../storage/database.ts";
 import { replaceMediaRefs } from "../storage/mediaRefs.ts";
-import { matchingIds, publicationState, storedArticle, storedSlug, storedCatalog, recentArticles, storedDraft, storedPage, savedRow, writeRevision } from "../storage/posts.ts";
+import { matchingIds, publicationState, storedArticle, storedPostKey, storedCatalog, recentArticles, storedDraft, storedPage, savedRow, writeRevision } from "../storage/posts.ts";
 import { matchArticle } from "../domain/match.ts";
 import { siteContent } from "../storage/content.ts";
 import type { Article, ArticleSummary, Issue } from "../contracts/article.ts";
@@ -19,7 +19,7 @@ const seedState = {revision:1,live:true,changed:false,savedAt:0};
 function readContent() {
   const sample = siteContent<Issue>("issue",{volume:"01",year:"",title:"个人博客",intro:"记录与分享。",articles:[]});
   const backlist = siteContent<Article[]>("backlist",[]);
-  const seeds = new Map<string,Article>([...sample.articles,...backlist].map(a=>[a.id,{...a,articleId:slugId(a.id)}]));
+  const seeds = new Map<string,Article>([...sample.articles,...backlist].map(a=>[a.id,{...a,articleId:hashedArticleId(a.id)}]));
   const rows:PostRow[] = Array.from(seeds,([id,a])=>({
     ...seedState,id,articleId:a.articleId,title:a.title,category:a.category ?? a.topic,
     topic:a.topic,date:a.date,tags:a.tags?.join(", ") ?? "",
@@ -39,8 +39,13 @@ export function isPublished(id:string) {
   return publicationState(id) ?? localContent().seeds.has(id);
 }
 
-export function articleSlug(key:string) {
-  return storedSlug(key) ?? [...localContent().seeds.values()].find(article=>article.articleId===key)?.id ?? key;
+export function postKey(articleId:string) {
+  return storedPostKey(articleId) ?? [...localContent().seeds.values()].find(article=>article.articleId===articleId)?.id;
+}
+
+export function publicArticle(articleId:string) {
+  const key = postKey(articleId);
+  return key ? localArticle(key) : null;
 }
 
 export function localArticle(id:string):Article|null {
@@ -122,9 +127,8 @@ export function savePost(input:Manuscript,revision:number,action:PostAction) {
   const seed = localContent().seeds.get(id);
   const live = publishedArticle ?? (keep ? seed ?? null : null);
   return transaction(()=>{
-    if (!revision && articleSlug(id)!==id) throw new Error("网址标识与已有文章 ID 重复。");
     const method = revision===0 ? published("settings")?.idMethod ?? "uuid" : undefined;
-    const articleId = seed?.articleId ?? (method==="uuid" ? randomUUID() : method==="sha256" ? slugId(id) : undefined);
+    const articleId = seed?.articleId ?? (method==="uuid" ? randomUUID() : method==="sha256" ? hashedArticleId(randomUUID()) : undefined);
     writeRevision({id,articleId,revision,initial:seed ? 1 : 0,seed:seed && revision===1 ? fromArticle(seed) : undefined,now,draft,data,live,publish,keep,image});
     const owner = {owner:"article" as const,ownerId:id,title:data.title.trim() || "未命名文章"};
     replaceMediaRefs({...owner,version:"draft"},articleImages(data.cover,[data.markdown]));

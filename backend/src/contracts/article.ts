@@ -9,7 +9,7 @@ export type Chapter = {
 };
 export type ArticleSummary = {
   id: string;
-  articleId?: string;
+  articleId: string;
   title: string;
   summary: string;
   topic: string;
@@ -19,6 +19,6 @@ export type ArticleSummary = {
   tags?: string[];
   cover?: string;
 };
-export type Article = ArticleSummary & { presentation?:Partial<ReadingConfig>; chapters: Chapter[]; links?:Record<string,string> };
+export type Article = ArticleSummary & { presentation?:Partial<ReadingConfig>; chapters: Chapter[] };
 export type Issue = { volume:string; year:string; title:string; intro:string; articles:Article[] };
 export type IssueIndex = Omit<Issue,"articles"> & {articles:ArticleSummary[]};

@@ -8,7 +8,7 @@ import { database, transaction } from "../../src/storage/database.ts";
 import { recordView, trafficReport, dayMs, dayOf } from "../../src/stats/traffic.ts";
 import { POST } from "../../src/http/traffic.ts";
 import { dashboard } from "../../src/stats/dashboard.ts";
-import { slugId } from "../../src/domain/articleId.ts";
+import { hashedArticleId } from "../../src/domain/articleId.ts";
 import { logActivity } from "../../src/storage/activity.ts";
 import { isPublished, savePost } from "../../src/services/articlesService.ts";
 import { commit } from "../../src/services/documentsService.ts";
@@ -27,8 +27,8 @@ const now = Date.parse("2026-01-01T16:00:00Z");
 const view = {path:"/",source:"direct",session:"a".repeat(32)};
 const read = {...view,path:"/articles/attention",source:"internal"};
 
-test("legacy and ID visits share a ranking entry linked by article ID",async()=>{
-  const id = slugId("attention");
+test("only visits using the public article ID contribute to rankings",async()=>{
+  const id = hashedArticleId("attention");
   for (const key of [id,"attention"]) {
     await POST(new Request("http://local/api/traffic",{method:"POST",headers:{"content-type":"application/json"},
       body:JSON.stringify({...read,path:"/articles/"+key,session:key[0].repeat(32)})}));
@@ -36,7 +36,7 @@ test("legacy and ID visits share a ranking entry linked by article ID",async()=>
   const {ranking} = await dashboard(7);
   assert.equal(ranking.length,1);
   assert.equal(ranking[0].id,id);
-  assert.equal(ranking[0].views,2);
+  assert.equal(ranking[0].views,1);
 });
 
 test("only public paths, published articles and predefined sources are counted",()=>{

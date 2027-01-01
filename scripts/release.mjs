@@ -29,7 +29,7 @@ for (const side of ["backend","frontend"]) {
   sources(side+"/tests");
 }
 for (const dir of ["frontend/build","backend/docs","docs","scripts","tests"]) sources(dir);
-for (const image of ["archive.webp","cover.webp","embedding.webp","feature.webp","footer-rings.svg","topics.webp"]) include("frontend/public/"+image);
+for (const image of ["archive.webp","cover.webp","embedding.webp","feature.webp","footer-rings.svg","toping.png","topics.webp"]) include("frontend/public/"+image);
 
 // Never copy the site's generated registry, npm lock or local plugin sources.
 const examples = communityPlugins("frontend/src/plugins/examples",builtins);

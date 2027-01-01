@@ -1,18 +1,25 @@
 "use client";
 
 import type { ArticleIdMethod, Documents, Edition } from "../../../contracts/documents";
+import { useState } from "react";
+import type { StorageState } from "../../../contracts/mediaStorage";
+import MediaStorage from "./MediaStorage";
+import MediaKey from "./MediaKey";
+import AccountSecurity from "./AccountSecurity";
 import { Field } from "../shared/Controls";
 import EditorActions, { useEditorKeys } from "../shared/EditorActions";
 import Rail from "../shared/Rail";
 import { useEditor } from "../shared/useEditor";
 
-const methods = {uuid:"随机 UUID v4",sequence:"递增数字",sha256:"网址标识的 SHA-256 摘要"};
+const methods = {uuid:"随机 UUID v4",sequence:"递增数字",sha256:"随机 SHA-256 摘要"};
 
-export default function SiteSettings({initial}:{initial:Edition<Documents["settings"]>}) {
+export default function SiteSettings({initial,storage}:{initial:Edition<Documents["settings"]>;storage:StorageState|{needsKey:true}}) {
+  const [storageDirty,setStorageDirty] = useState(false);
+  const [recovered,setRecovered] = useState("");
   const {data,edit,write,dirty,changed,pending,error,snapshot} = useEditor("settings",initial);
-  useEditorKeys(dirty,()=>{ if (dirty && !pending) void write("draft"); });
+  useEditorKeys(dirty || storageDirty,()=>{ if (dirty && !pending) void write("draft"); });
   return <div className="studio workspace">
-    <Rail page="settings" dirty={dirty} pending={pending}/>
+    <Rail page="settings" dirty={dirty || storageDirty} pending={pending}/>
     <main>
       <header className="toolbar">
         <div className="location">编辑室 <span>/</span> 站点设置</div>
@@ -36,6 +43,13 @@ export default function SiteSettings({initial}:{initial:Edition<Documents["setti
           <span>当前线上地址　https://{snapshot.published.domain}<br/>文章 ID　{methods[snapshot.published.idMethod ?? "uuid"]}</span>
           {(dirty || changed) && <button disabled={pending} onClick={()=>write("restore")}>恢复线上版</button>}
         </div>
+        <AccountSecurity blocked={dirty || storageDirty || pending}/>
+        {recovered && <p role="status">{recovered}</p>}
+        {"needsKey" in storage ? <section className="storage-settings">
+          <h3>图片存储</h3>
+          <p>无法解密本站的对象存储凭据。请用原站的主密钥备份恢复，或检查服务器主密钥路径。</p>
+          <MediaKey onRecovery={setRecovered}/>
+        </section> : <MediaStorage initial={storage} onDirty={setStorageDirty}/>}
       </div>
     </main>
   </div>;

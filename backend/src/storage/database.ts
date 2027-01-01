@@ -61,6 +61,8 @@ export function database() {
       originalSize INTEGER NOT NULL, size INTEGER NOT NULL, image BLOB NOT NULL, thumb BLOB NOT NULL
     );
     CREATE INDEX IF NOT EXISTS media_created ON media(createdAt DESC);
+    CREATE TABLE IF NOT EXISTS media_categories (name TEXT PRIMARY KEY);
+    CREATE TABLE IF NOT EXISTS media_cleanup (id TEXT PRIMARY KEY, storage TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS media_refs (
       owner TEXT NOT NULL, ownerId TEXT NOT NULL, version TEXT NOT NULL, slot TEXT NOT NULL,
       mediaId TEXT NOT NULL REFERENCES media(id) ON DELETE RESTRICT, title TEXT NOT NULL,
@@ -101,6 +103,16 @@ export function database() {
   `);
   try {
     db.exec("BEGIN IMMEDIATE");
+    if (!db.prepare("SELECT 1 FROM pragma_table_info('administrator') WHERE name='username'").get())
+      db.exec(`ALTER TABLE administrator ADD COLUMN username TEXT NOT NULL DEFAULT 'admin';
+        ALTER TABLE administrator ADD COLUMN mustReset INTEGER NOT NULL DEFAULT 0;`);
+    if (!db.prepare("SELECT 1 FROM pragma_table_info('media') WHERE name='storage'").get()) {
+      db.exec(`
+        ALTER TABLE media ADD COLUMN storage TEXT NOT NULL DEFAULT 'sqlite';
+        INSERT OR IGNORE INTO media_categories SELECT DISTINCT category FROM media;
+        INSERT OR IGNORE INTO media_categories VALUES ('未分类');
+      `);
+    }
     if (!db.prepare("SELECT 1 FROM pragma_table_info('comments') WHERE name='ownerReplyTo'").get())
       db.exec("ALTER TABLE comments ADD COLUMN ownerReplyTo INTEGER REFERENCES comments(id) ON DELETE CASCADE");
     db.exec(`

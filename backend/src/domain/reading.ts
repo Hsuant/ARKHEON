@@ -20,7 +20,7 @@ export function readingLinks(catalog:ArticleSummary[],id:string,config:ReadingCo
   const index = rows.findIndex(a=>a.id===id);
   const current = rows[index];
   if (!current) return {related:[]};
-  const link = (a:ArticleSummary)=>({id:a.articleId ?? a.id,title:a.title});
+  const link = (a:ArticleSummary)=>({id:a.articleId,title:a.title});
   const related = config.related ? rows.filter(a=>a.id!==id && (a.topic===current.topic ||
     a.tags?.some(tag=>current.tags?.includes(tag)))).slice(0,3).map(link) : [];
   return {related,previous:config.adjacent && rows[index+1] ? link(rows[index+1]) : undefined,

@@ -1,4 +1,4 @@
-import { authenticate, lifetime, revoke } from "../services/authService.ts";
+import { authenticate, changeAccount, lifetime, revoke } from "../services/authService.ts";
 import { cookie, cookieName } from "./access.ts";
 
 function session(request:Request,token="") {
@@ -7,10 +7,24 @@ function session(request:Request,token="") {
   return Response.json({ok:true},{headers:{"Set-Cookie":value}});
 }
 
+function credentials(form:FormData) {
+  return {username:String(form.get("newUsername") ?? ""),
+    password:String(form.get("newPassword") ?? ""),confirm:String(form.get("confirm") ?? "")};
+}
+
+export async function updateAccount(request:Request) {
+  const form = await request.formData().catch(()=>null);
+  if (!form) return Response.json({error:"无效的账号修改请求。"},{status:400});
+  const {error} = await changeAccount(cookie(request,cookieName)!,String(form.get("password") ?? ""),credentials(form));
+  if (error) return Response.json({error},{status:422});
+  return session(request);
+}
+
 export async function login(request:Request) {
   const form = await request.formData().catch(()=>null);
   if (!form) return Response.json({error:"无效的登录请求。"},{status:400});
-  const result = await authenticate(String(form.get("username")),String(form.get("password")));
+  const setup = form.has("newUsername") ? credentials(form) : undefined;
+  const result = await authenticate(String(form.get("username") ?? "").normalize("NFKC").trim(),String(form.get("password") ?? ""),setup);
   if (!result.token) return Response.json({error:result.error},{status:401});
   return session(request,result.token);
 }

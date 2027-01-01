@@ -4,7 +4,7 @@ import { pageLinks } from "../storage/pages.ts";
 
 export const dayMs = 86400000;
 export const dayOf = (time:number)=>new Date(time+8*3600000).toISOString().slice(0,10);
-const paths = ["/","/archive","/topics","/search","/about"];
+const paths = ["/","/archive","/topics","/search","/about","/guestbook","/links","/rss"];
 const sources = ["direct","internal","search","social","external"];
 
 export function recordView(input:unknown,articleExists:(id:string)=>boolean,now=Date.now()) {

@@ -3,7 +3,7 @@ import type { Article } from "../contracts/article.ts";
 import type { SearchHit } from "../contracts/match.ts";
 export type { SearchHit } from "../contracts/match.ts";
 
-function blocksFor(article:Article) {
+function blocksFor(article:Omit<Article,"articleId">) {
   const { chapters } = article;
   const meta = [article.title,article.author,article.topic,article.category,...(article.tags ?? [])].join(" ");
   return [
@@ -14,7 +14,7 @@ function blocksFor(article:Article) {
   ];
 }
 
-export function searchText(article:Article) {
+export function searchText(article:Omit<Article,"articleId">) {
   return blocksFor(article).map(block=>block.text.toLowerCase()).join("\n");
 }
 

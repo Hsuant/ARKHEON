@@ -5,9 +5,10 @@ import { route } from "./router.ts";
 
 function limit(path:string,method:string) {
   if (path==="/admin/api/npm") return 1024;
+  if (path==="/admin/api/storage") return 16384;
   if (path==="/api/traffic") return 512;
   if (path==="/api/comments" || path==="/admin/api/comments") return 8192;
-  if (path==="/admin/api/login") return 8192;
+  if (path==="/admin/api/login" || path==="/admin/api/account") return 8192;
   if (path==="/admin/media/library" && method==="POST") return uploadLimit+65536;
   return 1100000;
 }

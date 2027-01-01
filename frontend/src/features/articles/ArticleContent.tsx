@@ -8,10 +8,10 @@ import ArticleView from "./ArticleView";
 
 const number = (i:number)=>String(i+1).padStart(2,"0");
 
-function ChapterText({ chapter, index, query, links }: { chapter: Chapter; index: number; query:string; links:Article["links"] }) {
+function ChapterText({ chapter, index, query }: { chapter: Chapter; index: number; query:string }) {
   return <section id={"chapter-"+chapter.id} className="chapter" tabIndex={-1}>
     <h2><i aria-hidden="true">{number(index)}</i><span><Highlight text={chapter.title} query={query}/></span></h2>
-    {chapter.markdown ? <Markdown text={chapter.markdown} query={query} links={links}/> : chapter.paragraphs.map((p,i) => <p key={i}><Highlight text={p} query={query}/>
+    {chapter.markdown ? <Markdown text={chapter.markdown} query={query}/> : chapter.paragraphs.map((p,i) => <p key={i}><Highlight text={p} query={query}/>
       {i===0 && chapter.note && <sup>&#8288;
         <a className="reference" id={"ref-"+index} href={"#chapter-"+chapter.id}
           aria-label={"查看注释 "+(index+1)}>[{index+1}]</a>
@@ -47,6 +47,6 @@ export default function ArticleContent({article,query,catalog}:{article:Article;
         {(image || settings.animated) && <div className="essay-figure" aria-hidden="true">{image && <img itemProp="image" src={image} alt=""/>}</div>}
       </header>
   }>
-    {chapters.map((chapter,i) => <ChapterText query={query} chapter={chapter} links={article.links} index={i} key={chapter.id} />)}
+    {chapters.map((chapter,i) => <ChapterText query={query} chapter={chapter} index={i} key={chapter.id} />)}
   </ArticleView>;
 }

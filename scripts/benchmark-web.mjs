@@ -58,7 +58,7 @@ const origin = await listen(server);
 const api = apiServer(origin);
 try {
   process.env.ARKHEON_API_ORIGIN = await listen(api);
-  const password = crypto.randomUUID();
+  const password = crypto.randomUUID(), newPassword = crypto.randomUUID();
   await setPassword(password,false);
   await app.prepare();
   server.on("request",readablePages(app.getRequestHandler()));
@@ -68,8 +68,13 @@ try {
   for (let i=0;i<33;i++) paths.push("/articles/"+savePost({...data,id:"uitest"+i,title:"测试文章"+i},0,"publish").item.articleId);
   const sample = "/articles/"+savePost({...data,id:"attention",title:"链接测试"},0,"publish").item.articleId;
   const testArticle = paths[1];
+  const weak = "1".repeat(20);
+  const rejected = await fetch(origin+"/admin/api/login",{method:"POST",headers:{origin},
+    body:new URLSearchParams({username:"admin",password,newUsername:"editor",newPassword:weak,confirm:weak})});
+  assert.equal(rejected.status,401);
+  assert.match((await rejected.json()).error,/太弱/);
   const login = await fetch(origin+"/admin/api/login",{method:"POST",headers:{origin},
-    body:new URLSearchParams({username:"admin",password})});
+    body:new URLSearchParams({username:"admin",password,newUsername:"editor",newPassword,confirm:newPassword})});
   assert.equal(login.status,200);
   const cookie = login.headers.get("set-cookie").split(";")[0];
   const rows = {};
@@ -104,7 +109,8 @@ try {
   }
 
   const post = {...data,id:"web-check",title:"动态发布验证",date:"2026-12-21",
-    markdown:"## 标题 {#sample}\n\n**实时检索测试**\n\n[关联阅读](/articles/attention#chapter-attention) 和 `/articles/attention`"};
+    author:"甲 & 乙",summary:"比较 a < b & c",
+    markdown:"## 标题 {#sample}\n\n**实时检索测试**\n\n[关联阅读]("+sample+"#chapter-attention) 和 `/articles/attention`"};
   let article;
   const lists = ["/","/archive","/topics","/search"];
   async function cached(path) {
@@ -131,11 +137,20 @@ try {
   const canonicalUrl = html=>html.match(/<link rel="canonical" href="([^"]+)"/)?.[1];
   const source = await read("/");
   const old = await fetch(origin+"/articles/attention?from=archive&tag=abc",{redirect:"manual"});
-  assert.equal(old.headers.get("location"),sample+"?from=archive&tag=abc");
+  assert.equal(old.status,404);
   assert.ok(!(await read("/about")).includes('href="'+sample+'"'));
   assert.ok(source.includes("\n<head>\n  <meta"));
   assert.ok(source.includes("\n    <nav"));
   assert.ok(source.split("</head>")[0].includes('href="/appearance.css"'));
+  const footerPages = ["/guestbook","/links","/rss"];
+  for (const path of footerPages) assert.ok(source.split('<footer class="site-footer"')[1].includes('href="'+path+'"'));
+  const directory = await read("/links");
+  for (const service of ["links","circle"]) assert.ok(directory.includes('href="https://'+service+'.blog.devnest.top/"'));
+  assert.match(await read("/guestbook"),/留言板暂未开放/);
+  assert.match(await read("/rss"),/href="\/rss\.xml" type="application\/rss\+xml"[^>]*>https:\/\/blog\.example\/rss\.xml/);
+  const feed = await fetch(origin+"/rss.xml");
+  assert.match(feed.headers.get("content-type"),/^application\/rss\+xml/);
+  assert.ok((await feed.text()).includes('href="https://blog.example/rss.xml"'));
   assert.match(await read("/appearance.css"),/\.swatch\[data-theme=/);
   assert.equal((await fetch(origin+"/_page/missing.js")).status,404);
   for (const ext of ["js","css"]) {
@@ -151,6 +166,10 @@ try {
     body:JSON.stringify({name:"settings",revision:0,publish:true,input:{domain}})});
   assert.equal(settings.status,200);
   const site = "https://"+domain;
+  assert.ok((await read("/rss")).includes(site+"/rss.xml"));
+  const rss = await read("/rss.xml");
+  assert.ok(rss.includes('href="'+site+'/rss.xml"'));
+  assert.equal(rss.match(/<item>/g)?.length,20);
   assert.ok((await read("/robots.txt")).includes("Sitemap: "+site+"/sitemap.xml"));
   const map = await read("/sitemap.xml");
   for (const [,url] of map.matchAll(/<loc>([^<]+)<\/loc>/g)) {
@@ -159,9 +178,10 @@ try {
     assert.equal(new URL(url).search,"");
   }
   for (const path of paths) assert.ok(map.includes("<loc>"+site+path+"</loc>"));
-  for (const path of ["/","/archive","/topics","/about",testArticle]) {
+  for (const path of ["/","/archive","/topics","/about",...footerPages,testArticle]) {
     const head = (await read(path)).split("</head>")[0];
     assert.equal(canonicalUrl(head),site+path,path);
+    assert.match(head,/<link rel="alternate" type="application\/rss\+xml"[^>]*href="\/rss\.xml"/);
     assert.ok(map.includes("<loc>"+site+path+"</loc>"));
   }
   for (const view of ["archive","topics"]) {
@@ -186,14 +206,24 @@ try {
     if (result.ok) article ??= "/articles/"+(await result.json()).item.articleId;
     const visible = !!live;
     assert.equal((await read("/sitemap.xml")).includes("<loc>"+site+article+"</loc>"),visible,"sitemap after "+action);
+    const xml = await read("/rss.xml");
+    assert.equal(xml.includes("<link>"+site+article+"</link>"),visible,"RSS after "+action);
+    assert.equal((await read("/rss")).includes('href="'+article+'"'),visible,"RSS preview after "+action);
+    if (visible) {
+      const first = xml.split("<item>")[1].split("</item>")[0];
+      assert.ok(first.includes("<title>"+live.title+"</title>"));
+      assert.ok(first.includes('<guid isPermaLink="true">'+site+article+'</guid>'));
+      assert.ok(first.includes("<dc:creator>甲 &amp; 乙</dc:creator>"));
+      assert.ok(first.includes("<description>比较 a &amp;lt; b &amp;amp; c</description>"));
+      assert.ok(first.includes("<pubDate>Mon, 21 Dec 2026 00:00:00 GMT</pubDate>"));
+    }
     const canonical = await fetch(origin+article);
     assert.equal(canonical.status,visible ? 200 : 404);
     const legacy = await fetch(origin+"/articles/web-check",{redirect:"manual"});
-    assert.equal(legacy.status,visible ? 308 : 404);
+    assert.equal(legacy.status,404);
     const jsonld = await fetch(origin+article+"/schema.jsonld");
     assert.equal(jsonld.status,visible ? 200 : 404);
     if (visible) {
-      assert.equal(legacy.headers.get("location"),article);
       const source = await canonical.text();
       await checkExternal(source,article);
       assert.match(jsonld.headers.get("content-type"),/application\/ld\+json/);
@@ -312,8 +342,11 @@ try {
   await cached("/");
   const brand = "全站页脚更新验证";
   const footer = await fetch(origin+"/admin/api/document",{method:"POST",headers:{origin,cookie,"content-type":"application/json"},
-    body:JSON.stringify({name:"footer",revision:0,publish:true,input:{brand,enabled:true}})});
+    body:JSON.stringify({name:"footer",revision:0,publish:true,input:{brand,enabled:true,links:[{label:"友邻",href:"/links/"}]}})});
   assert.equal(footer.status,200);
+  const updatedFooter = (await read("/")).split('<footer class="site-footer"')[1];
+  assert.match(updatedFooter,/href="\/links\/?">友邻/);
+  assert.equal(updatedFooter.match(/href="\/links\/?"/g)?.length,1);
   for (const path of ["/",testArticle,"/about"])
     assert.ok((await (await fetch(origin+path)).text()).includes(brand),path+" should refresh the shared layout");
   const pageInput=async id=>(await (await fetch(origin+"/admin/api/pages?id="+id,{headers:{cookie}})).json()).initial.draft;

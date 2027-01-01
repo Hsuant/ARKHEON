@@ -1,0 +1,15 @@
+.storage-settings { margin-top:36px; border-top:1px solid var(--line); padding-top:30px; }
+.storage-settings .row span,.storage-settings [role=status] { color:var(--blue); font-size:13px; }
+.storage-settings p { font-size:14px; color:var(--quiet); line-height:1.8; }
+.storage-settings>p { margin:10px 0 20px; }
+.storage-target { display:flex; padding:4px; border-radius:9px; background:var(--wash); }
+.storage-target button { flex:1; border-radius:6px; color:var(--quiet); }
+.storage-target [aria-pressed=true] { background:white; color:var(--blue); box-shadow:0 1px 4px #15294b17; font-weight:600; }
+.storage-actions,.storage-transfer { display:flex; align-items:center; flex-wrap:wrap; gap:12px; }
+.storage-transfer { justify-content:space-between; padding-top:20px; border-top:1px solid var(--line); }
+.storage-transfer strong { display:block; margin-bottom:6px; font-size:16px; }
+.storage-settings progress { display:block; width:100%; accent-color:var(--blue); margin-bottom:8px; }
+.storage-key { border-top:1px solid var(--line); padding-top:20px; display:grid; gap:14px; min-width:0; }
+.storage-key strong { font-size:16px; }
+.storage-key form { min-width:0; }
+.storage-key input[type=file] { overflow:hidden; text-overflow:ellipsis; }

@@ -5,10 +5,10 @@ import { Field } from "../shared/Controls";
 import Icon from "../shared/Icon";
 import { ImageField } from "../media/MediaPicker";
 
-type Props = {reading:ReadingConfig;data:Manuscript;options:PostOptions;locked:boolean;change:(patch:Partial<Manuscript>)=>void;
+type Props = {reading:ReadingConfig;data:Manuscript;options:PostOptions;change:(patch:Partial<Manuscript>)=>void;
   articleId?:string;busy:boolean;setBusy:(value:boolean)=>void;close:()=>void};
 
-export default function PostSettings({reading,data,articleId,options,locked,change,busy,setBusy,close}:Props) {
+export default function PostSettings({reading,data,articleId,options,change,busy,setBusy,close}:Props) {
   const tags = tagList(data.tags);
   const suggestions = options.tags.filter(tag=>!tags.includes(tag)).slice(0,8);
 
@@ -37,8 +37,6 @@ export default function PostSettings({reading,data,articleId,options,locked,chan
       </div>
       <label className="field">文章 ID<input readOnly value={articleId ?? "首次保存时自动生成"}/></label>
       {articleId && <small>公开地址　/articles/{articleId}</small>}
-      <label className="field">旧版网址标识<input value={data.id} disabled={locked} onChange={e=>change({id:e.target.value})}/>
-        <small>旧链接自动跳转到 ID 地址。{locked ? "标识已固定" : "首次保存（含自动保存）后固定"}</small></label>
       <ImageField label="封面" value={data.cover} change={cover=>change({cover})} setBusy={setBusy}/>
       <details className="reading-options">
         <summary>页面设置 · {data.presentation ? "已自定义" : "继承全站"}</summary>

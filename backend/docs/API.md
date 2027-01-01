@@ -33,14 +33,15 @@
 | /api/site/issue | 本期信息，articles 为摘要数组，home.blocks 为已发布的可见模块，picks 为本期之外的指定选读摘要 |
 | /api/site/settings | 已发布的站点设置 `{domain,idMethod?}`，默认域名为 `blog.example` |
 | /api/site/sitemap | 公开目录中的全部文章 ID 数组，不分页 |
+| /api/site/rss | 按发布日期倒序排列的最近 20 篇公开文章摘要，供前端生成 `/rss.xml` |
 | /api/site/catalog | `{items,sizes,options,filters,page,pages,total}`。`view=archive` 按年分组，`view=topics` 按专题分组。sizes 为当前页所在组的完整计数 |
-| /api/site/article?id=文章ID | 按 articleId 获取文章、chapters 和合并后的 presentation，兼容旧版网址标识，未找到返回 null |
+| /api/site/article?id=文章ID | 按 articleId 获取文章、chapters 和合并后的 presentation，未找到返回 null |
 | /api/site/readinglinks?id=文章ID | 按文章配置返回 related、previous、next。只包含已发布文章的公开 ID 和标题 |
 | /api/site/about | 公开资料及可见板块 |
 | /api/site/search?q=词 | `{hits,incomplete,options,filters,page,pages,total}`。命中结果含 excerpt 和可选章节定位 |
 | /api/issue、/api/about、/api/footer | 本地完整刊物、公开资料、页脚 |
 | /api/catalog、/api/search?q=词 | `{articles:[...]}`，分别为摘要或搜索结果 |
-| /api/articles/{id} | 本地文章，缺失时返回 404 |
+| /api/articles/{articleId} | 按公开文章 ID 读取本地文章，缺失时返回 404 |
 | /api/covers/{id}、/api/media/{id} | WebP。媒体支持 `?size=thumb`，未发布或未被线上内容引用时不可公开读取 |
 
 站点目录、搜索和关于接口还返回 `layout`，包含已发布的页面设置与可见模块。站点目录和搜索接受 `page`、`date`、`category` 和重复的 `tag`。先筛选，再按各页已发布的分页数量返回结果，默认每页 24 篇。页码从 1 开始，超过范围时回到最后一页。options 含 dates、categories、tags，filters 返回生效条件。搜索 q 最长 512 个 UTF-16 代码单元，禁止空字符。兼容接口 `/api/catalog` 和 `/api/search` 仍返回完整数组。
@@ -54,6 +55,8 @@
 来源限定为 direct、internal、search、social、external。session 为每个标签页随机生成的 32 位小写十六进制值。仅提交公开页面路径，不含查询参数。成功、去重和隐私跳过均可返回 204。
 
 ## 文章评论
+
+留言板复用下列评论接口，将查询参数换成 `article=%2Fguestbook`。保留值 `/guestbook` 与所有文章 ID 隔离，不能跨讨论回复。留言板跟随评论插件开关，独立于文章阅读设置。
 
 评论插件 `comments` 需安装、启用并发布。公开接口按公开文章的 `articleId` 隔离数据。管理接口需要编辑室会话。未安装、禁用或卸载时，管理页和前后台评论接口均返回 404，保留数据。写入使用 `application/json`，请求体最多 8192 字节。
 
@@ -81,7 +84,7 @@
 
 | 资源 | 结果 |
 | --- | --- |
-| session | configured、authenticated |
+| session | configured、mustReset、authenticated、commentsEnabled。登录后另含 username |
 | dashboard?days=7 | 可选 7、30、90。now、days、overview、series、previous、sources、ranking、activity、system。series 每项包含 day、views、sessions、reads |
 | profile | about 与 footer 两份编辑快照，以及 remote 只读标记。自定义板块位于 about 的 sections |
 | settings | 站点域名与文章 ID 生成方式的编辑快照，含 draft、published、revision、savedAt 和 publishedAt |
@@ -105,8 +108,9 @@
 
 | 资源 | 请求 | 成功响应 |
 | --- | --- | --- |
-| login | 表单 username、password，支持 multipart 或 URL 编码 | `{ok:true}` 及 Set-Cookie |
+| login | 表单 username、password，支持 multipart 或 URL 编码。mustReset 为真时，使用临时账号 admin 和初始化密码，同时提交 newUsername、newPassword、confirm | 更换成功或正常登录后返回 `{ok:true}` 及 Set-Cookie |
 | logout | 空对象 `{}` | 撤销当前会话并清除 Cookie |
+| account | 需登录。表单提交原密码 `password`、目标账号 `newUsername`。修改密码时另填 `newPassword` 和 `confirm`，仅改密码时账号填当前值 | 成功返回 `{ok:true}`，撤销所有会话并清除 Cookie。未登录返回 401，验证失败返回 422 |
 | document | name、revision、publish、input | revision、savedAt |
 | page | id、revision、action、input | draft、published、revision |
 | post | data、revision、action | 保存状态 state 及单条文章摘要 item |
@@ -125,7 +129,7 @@
 
 文章模板使用完整的 [ReadingConfig](../src/contracts/reading.ts)。单篇稿件的 `data.presentation` 只提交需要覆盖的字段，例如 `{"template":"simple","comments":false}`。缺省字段继承已发布模板，空对象恢复全部继承。全站评论插件未启用时，单篇设置无法开放评论。
 
-document 的 name 可选 home、reading、about、footer、theme、plugins、settings。input 为该资源的完整草稿对象，旧版编辑器序列化后的 JSON 字符串仍可读取。settings 接受 `{"domain":"blog.example","idMethod":"uuid"}`，使用小写域名，不含协议、端口和路径。idMethod 可选 uuid（默认）、sequence、sha256，仅影响首次保存的新稿。服务端分配独立的字符串 articleId，用于公开链接和站点地图。原有 id 继续用于旧链接跳转和稿件读写。publish 为 false 仅保存草稿，true 同步更新线上版本。例如保存个人资料草稿。
+document 的 name 可选 home、reading、about、footer、theme、plugins、settings。input 为该资源的完整草稿对象，旧版编辑器序列化后的 JSON 字符串仍可读取。settings 接受 `{"domain":"blog.example","idMethod":"uuid"}`，使用小写域名，不含协议、端口和路径。idMethod 可选 uuid（默认）、sequence、sha256，仅影响首次保存的新稿。服务端分配独立的字符串 articleId，用于公开链接和站点地图。id 用于内部稿件读写。publish 为 false 仅保存草稿，true 同步更新线上版本。例如保存个人资料草稿。
 
 ```json
 {"name":"about","revision":0,"publish":false,"input":{"headline":"关于我","intro":"个人研究笔记","sections":[]}}
@@ -135,6 +139,10 @@ post 的 action 可选 draft、publish、withdraw。data 固定包含字符串 i
 
 ## 媒体库
 
+登录后通过 `GET /admin/api/storage` 读取当前存储设置、revision、各类型图片数 counts 和迁移进度 migration。仅返回 hasCredentials 标志，不返回密钥。`POST /admin/api/storage` 需要 revision 和 action。test 和 save 另带 input，本地使用 target=local、directory，对象存储使用 target=s3、bucket、region、endpoint、accessKey、secretKey。save 验证读写和删除权限后立即生效。migrate 使用已保存配置启动后台任务，通过 GET 检查 running、done、total 和 error。配置版本冲突返回 409。
+
+凭据无法解密时 GET 返回 `{needsKey:true}`。主密钥操作通过同一 POST 接口提交，revision 填 0。action 为 backupKey 时 input 提供当前管理员密码 password 和独立的备份密码 passphrase，响应的 backup 为加密文件内容。restoreKey 另需在 input 中提供 backup，验证原站凭据后返回 message。两项操作均需有效会话并再次验证管理员密码。
+
 所有接口均需登录。管理图片使用 `GET /admin/media/{id}`，可追加 `?size=thumb`。下表操作均使用 `/admin/media/library`。
 
 | 方法 | 参数 | 成功响应 |
@@ -143,6 +151,8 @@ post 的 action 可选 draft、publish、withdraw。data 固定包含字符串 i
 | POST | multipart 表单 image 和可选 category。单张最多 12 MiB | id、duplicate |
 | PATCH | ids 数组及 category。单张可传 name、alt | `{ok:true}` |
 | DELETE | ids 数组。任一图片仍被引用时整批拒绝 | `{ok:true}` |
+| PATCH | `{"type":"category","category":"摄影"}` 创建独立分类，名称最多 40 字，拒绝空名和重复名称 | `{ok:true}` |
+| DELETE | `{"type":"category","category":"摄影"}` 仅允许删除空的自定义分类 | `{ok:true}` |
 
 ## 演进约定
 

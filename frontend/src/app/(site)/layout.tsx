@@ -14,6 +14,7 @@ export default async function Layout({ children }: { children: React.ReactNode }
   const settings = policy.defaults;
   return <html lang="zh-CN" data-design={config.design} data-theme={settings.theme} data-scene={settings.scene} data-static={!config.animated || undefined}>
     <link rel="stylesheet" href="/appearance.css" precedence="appearance"/>
+    <link rel="alternate" type="application/rss+xml" title="ARKHEON RSS" href="/rss.xml"/>
     <body id="top">
       <Tracker/>
       <Experience plugins={plugins} config={config} policy={policy} pages={pages}>{children}</Experience>

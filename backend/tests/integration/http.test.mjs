@@ -32,7 +32,7 @@ test("direct API enforces origin, length and session boundaries",async()=>{
   assert.throws(()=>apiServer("http://untrusted.example"));
   assert.throws(()=>apiServer("https://journal.example/extra"));
   assert.equal((await fetch(base+"/healthz")).status,200);
-  for (const url of ["/admin/api/dashboard","/admin/api/profile","/admin/api/settings","/admin/media/library","/admin/media/missing"])
+  for (const url of ["/admin/api/dashboard","/admin/api/profile","/admin/api/settings","/admin/api/storage","/admin/media/library","/admin/media/missing"])
     assert.equal((await fetch(base+url)).status,401);
   for (const headers of [{},{origin:"https://journal.example.evil"},{origin,"sec-fetch-site":"cross-site"}])
     assert.equal((await fetch(base+"/admin/api/login",{method:"POST",headers,body:"{}"})).status,403);
@@ -42,16 +42,33 @@ test("direct API enforces origin, length and session boundaries",async()=>{
 });
 
 test("HTTP document edits respect private drafts, publication revisions and logout",async()=>{
-  const login = await fetch(base+"/admin/api/login",{
+  assert.equal((await (await fetch(base+"/admin/api/session")).json()).mustReset,true);
+  const pending = await fetch(base+"/admin/api/login",{
     method:"POST",headers:{origin},body:new URLSearchParams({username:"admin",password}),
+  });
+  assert.equal(pending.status,401);
+  assert.equal(pending.headers.has("set-cookie"),false);
+  const newPassword = randomBytes(20).toString("hex");
+  const login = await fetch(base+"/admin/api/login",{
+    method:"POST",headers:{origin},body:new URLSearchParams({username:"admin",password,newUsername:"writer",newPassword,confirm:newPassword}),
   });
   assert.equal(login.status,200);
   const session = login.headers.get("set-cookie");
   for (const item of ["HttpOnly","SameSite=Lax","Path=/admin","Secure"]) assert.ok(session.includes(item));
   const cookie = session.split(";")[0];
+  const account = await (await fetch(base+"/admin/api/session",{headers:{cookie}})).json();
+  assert.equal(account.mustReset,false);
+  assert.equal(account.username,"writer");
   const post = (key,value)=>fetch(base+"/admin/api/"+key,{
     method:"POST",headers:{origin,cookie,"content-type":"application/json"},body:JSON.stringify(value),
   });
+  const storage = await fetch(base+"/admin/api/storage",{headers:{cookie}});
+  assert.match(storage.headers.get("cache-control"),/no-store/);
+  assert.equal((await storage.json()).revision,0);
+  const settingsProbe = {action:"test",revision:0,input:{target:"local",directory:join(dir,"probe")}};
+  assert.equal((await post("storage",settingsProbe)).status,200);
+  assert.equal((await fetch(base+"/admin/api/storage",{method:"POST",headers:{origin},body:JSON.stringify(settingsProbe)})).status,401);
+  assert.doesNotMatch(await (await fetch(base+"/api/site/settings")).text(),/hasCredentials|endpoint|secretKey|directory/);
   const input = {headline:"Test headline",intro:"Published only after approval",sections:[]};
   const draft = {name:"about",revision:0,publish:false,input};
   assert.equal((await post("document",{...draft,input:{}})).status,422);
@@ -78,4 +95,45 @@ test("HTTP document edits respect private drafts, publication revisions and logo
   assert.equal(await domain(),"journal.example");
   assert.equal((await post("logout",{})).status,200);
   assert.equal((await post("document",draft)).status,401);
+});
+
+test("account changes require the current password, reject weak credentials and revoke every session",async()=>{
+  const current = crypto.randomUUID(), next = crypto.randomUUID(), last = crypto.randomUUID();
+  await setPassword(password,true);
+  const submit = (path,fields,cookie="")=>fetch(base+"/admin/api/"+path,{
+    method:"POST",headers:{origin,cookie},body:new URLSearchParams(fields),
+  });
+  const login = async (username,password,setup={})=>{
+    const res = await submit("login",{username,password,...setup});
+    assert.equal(res.status,200);
+    return res.headers.get("set-cookie").split(";")[0];
+  };
+  const change = (cookie,fields)=>submit("account",fields,cookie);
+  const first = await login("admin",password,{newUsername:"author",newPassword:current,confirm:current});
+  const other = await login("author",current);
+  const rename = {password:current,newUsername:"编辑者"};
+  assert.equal((await change("",rename)).status,401);
+  const weak = "1".repeat(18);
+  for (const invalid of [{password:""},{password:"wrong"},{newUsername:"ADMIN"},{newUsername:"author"},
+    {newUsername:".."},{newPassword:next,confirm:""},{newPassword:current,confirm:current},
+    {newPassword:weak,confirm:weak},{newPassword:"编辑者"+next,confirm:"编辑者"+next}]) {
+    const res = await change(first,{...rename,...invalid});
+    assert.equal(res.status,422);
+    assert.equal(res.headers.has("set-cookie"),false);
+  }
+  const renamed = await change(first,rename);
+  assert.equal(renamed.status,200);
+  assert.match(renamed.headers.get("set-cookie"),/Max-Age=0/);
+  for (const cookie of [first,other]) assert.equal((await change(cookie,rename)).status,401);
+  assert.equal((await submit("login",{username:"author",password:current})).status,401);
+  const active = await login("编辑者",current);
+  const reset = {...rename,newPassword:next,confirm:next};
+  assert.equal((await change(active,reset)).status,200);
+  assert.equal((await submit("login",{username:"编辑者",password:current})).status,401);
+  const signedIn = await login("编辑者",next);
+  const both = {password:next,newUsername:"editor",newPassword:last,confirm:last};
+  const results = await Promise.all([change(signedIn,both),change(signedIn,both)]);
+  assert.equal(results.filter(r=>r.ok).length,1);
+  assert.equal((await submit("login",{username:"编辑者",password:next})).status,401);
+  await login("editor",last);
 });

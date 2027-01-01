@@ -8,7 +8,7 @@ import Dashboard from "../../features/admin/dashboard/Dashboard";
 export default async function Page({searchParams}:{searchParams:Promise<{tab?:string}>}) {
   const {tab} = await searchParams;
   const session = await adminSession();
-  if (!session.authenticated) return <Login configured={session.configured} tab={tab}/>;
+  if (!session.authenticated) return <Login configured={session.configured} mustReset={session.mustReset} tab={tab}/>;
   if (tab==="articles" || tab==="comments" || tab==="media" || tab==="pages" || tab==="reading" || tab==="home" || tab==="themes" || tab==="plugins" || tab==="community" || tab==="settings") redirect("/admin/"+tab);
   if (tab==="blocks" || tab==="footer" || tab==="profile") {
     const data = await adminData<Omit<ComponentProps<typeof Studio>,"initial">>("profile",tab);

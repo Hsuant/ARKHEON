@@ -12,10 +12,16 @@
     "build": "tsc",
     "start": "node --env-file-if-exists=.env.local dist/server.js",
     "admin:init": "node --env-file-if-exists=.env.local src/admin.ts",
+    "media:migrate": "node --env-file-if-exists=.env.local src/media.ts migrate",
+    "media:cleanup": "node --env-file-if-exists=.env.local src/media.ts cleanup",
     "test": "node --experimental-strip-types --test \"tests/*/*.test.mjs\"",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "^3.1200.0",
+    "@zxcvbn-ts/core": "^4.3.0",
+    "@zxcvbn-ts/language-common": "^4.2.0",
+    "@zxcvbn-ts/language-en": "^4.1.2",
     "acorn": "8.15.0",
     "marked": "^18.4.2",
     "sharp": "^0.35.6"

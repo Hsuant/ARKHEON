@@ -4,6 +4,7 @@ import { ApiError, request } from "./response.ts";
 import type { PostVersion, Draft, Manuscript, PostAction, PostRow, PostPage } from "../models/manuscript";
 import type { Documents, DocumentName } from "../contracts/documents";
 import type { PageConfig, PageSnapshot } from "../contracts/pages";
+import type { StorageInput, StorageState } from "../contracts/mediaStorage";
 
 function submit<T>(resource:string,body:unknown) {
   return request<T>("/admin/api/"+resource,{
@@ -13,6 +14,19 @@ function submit<T>(resource:string,body:unknown) {
 
 export function communityOffers() {
   return submit<{offers:Offer[];state:RepositoryState}>("community",{action:"list",revision:0});
+}
+
+export function storageAction(action:"test"|"save"|"migrate",revision:number,input?:StorageInput) {
+  return submit<StorageState>("storage",{action,revision,input});
+}
+
+export function storageProgress(signal:AbortSignal) {
+  return request<StorageState>("/admin/api/storage",{signal,cache:"no-store"});
+}
+
+export function transferMediaKey(password:string,passphrase:string,backup?:string) {
+  return submit<{backup?:string;message?:string}>("storage",{revision:0,
+    action:backup===undefined ? "backupKey" : "restoreKey",input:{password,passphrase,backup}});
 }
 
 export function changeExtension(action:"install"|"update"|"remove",entry:Extension,revision:number,sha256?:string) {
@@ -35,6 +49,11 @@ export async function login(_:string,form:FormData) {
       ["blocks","profile","footer"].includes(tab) ? "/admin?tab="+tab : "/admin");
     return "";
   } catch (err) { return err instanceof ApiError ? err.message : "登录失败，请检查网络连接。"; }
+}
+
+export async function updateAccount(form:FormData) {
+  await request("/admin/api/account",{method:"POST",body:form});
+  location.replace("/admin?tab=settings");
 }
 
 export async function logout() {

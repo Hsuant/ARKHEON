@@ -1,3 +1,5 @@
+// A leading slash keeps this discussion separate from every valid article ID.
+export const guestbook = "/guestbook";
 export const nameLimit = 20;
 export const textLimit = 1000;
 export const pageSize = 10;

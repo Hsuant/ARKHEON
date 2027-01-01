@@ -8,7 +8,7 @@ npm run admin:init
 npm run dev
 ```
 
-初始化仅用于新库。请妥善保存终端生成的随机密码，也可仅为初始化进程设置 `ARKHEON_INIT_PASSWORD`。重置使用 `npm run admin:init -- --reset`，会撤销全部已有会话。健康检查位于 [GET /healthz](http://127.0.0.1:4000/healthz)。
+初始化仅用于新库。保存终端生成的临时密码，也可仅为初始化进程设置 `ARKHEON_INIT_PASSWORD`。重置使用 `npm run admin:init -- --reset`，会撤销全部已有会话。初始化或重置后，必须在 `/admin` 更换账号和密码才能登录。初始化密码和新密码均须通过 15 至 256 个字符的长度检查及弱口令检查。健康检查位于 [GET /healthz](http://127.0.0.1:4000/healthz)。
 
 ## 配置
 
@@ -19,6 +19,9 @@ npm run dev
 | HOST、PORT | 默认监听 127.0.0.1 和 4000。容器内可绑定 0.0.0.0，仅向受信网段开放 |
 | ARKHEON_WEB_ORIGINS | 允许写入的浏览器源，逗号分隔，精确匹配协议、主机和端口。只允许 HTTPS 和本机回环 HTTP，不含路径、通配符或尾斜杠 |
 | ARKHEON_DATA_DIR | 默认在后端工作目录的 `.arkheon/site.sqlite` 创建或复用数据库。相对路径基于进程工作目录。生产和多站点部署请为每个站点设置独立的持久卷绝对路径 |
+| ARKHEON_MEDIA_STORAGE、ARKHEON_MEDIA_DIR | 新上传默认使用 `local`，目录默认为数据目录下的 `media/`。可指定私有持久目录，或将存储类型设为 `s3` |
+| ARKHEON_MEDIA_KEY_FILE | 对象存储凭据的主密钥文件路径，默认位于后端运行账号的 `~/.arkheon-keys/media.key`。首次加密时自动生成，请保存在数据目录外并单独备份 |
+| ARKHEON_S3_BUCKET、AWS_REGION、ARKHEON_S3_ENDPOINT | S3 模式需要私有桶名和区域。使用兼容服务时填写端点，详见[配置与迁移](../docs/editor.md#媒体存储与迁移) |
 | ARKHEON_ISSUE_URL、ARKHEON_ARTICLE_URL、ARKHEON_CATALOG_URL、ARKHEON_SEARCH_URL | 可选的可信文章数据源。启用任意一项会关闭内置文章写入 |
 | ARKHEON_APPEARANCE_URL、ARKHEON_ABOUT_URL、ARKHEON_FOOTER_URL | 可选的外观、个人资料和页脚源，启用后对应编辑器只读 |
 

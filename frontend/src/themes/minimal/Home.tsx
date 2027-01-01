@@ -22,7 +22,7 @@ function Block({block,issue,next}:{block:HomeBlock;issue:HomeIssue;next?:string}
         <div className="minimal-edition"><span>{block.title}</span><time>{post.date}</time></div>
         <h2>{post.title}</h2>
         <p>{post.summary}</p>
-        <Link prefetch={false} href={articlePath(post.articleId ?? post.id)}>{block.button || "阅读全文"} ↗</Link>
+        <Link prefetch={false} href={articlePath(post.articleId)}>{block.button || "阅读全文"} ↗</Link>
       </> : <h2>暂无已发布文章</h2>;
     }
     default: {
@@ -30,7 +30,7 @@ function Block({block,issue,next}:{block:HomeBlock;issue:HomeIssue;next?:string}
       return <>
         <h2>{block.title || issue.year}</h2>
         <ul>{issue.articles.slice(0,block.limit==="all" ? undefined : block.limit).map(post=>
-          <li key={post.id}><Link prefetch={false} href={articlePath(post.articleId ?? post.id)}>
+          <li key={post.id}><Link prefetch={false} href={articlePath(post.articleId)}>
             {topics ? <span>{post.topic}</span> : <time>{post.date}</time>}{post.title}
           </Link></li>)}</ul>
         <Link prefetch={false} href={topics ? "/topics" : "/archive"}>{topics ? "浏览全部专题" : "查看全部归档"} →</Link>

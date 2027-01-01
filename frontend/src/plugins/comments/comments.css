@@ -3,6 +3,7 @@
   position:relative; z-index:2; margin:0 25%; padding:40px 0 clamp(56px,10svh,120px);
   font:14px/1.65 var(--sans);
 }
+.custom-view .correspondence { margin:0; padding:0; --offset:var(--bar); }
 .correspondence ol { scroll-margin-top:var(--offset); }
 .letterhead,.dispatch,.signature-line,.signature-line label,.recipient,.letter-meta,.correspondence nav {
   display:flex; align-items:center; gap:14px;

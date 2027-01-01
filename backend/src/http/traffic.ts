@@ -1,4 +1,4 @@
-import { articleSlug, externalArticles, isPublished } from "../services/articlesService.ts";
+import { postKey, externalArticles, isPublished } from "../services/articlesService.ts";
 import { loadCatalog } from "../sources/source.ts";
 import { recordView } from "../stats/traffic.ts";
 
@@ -17,18 +17,18 @@ export async function POST(request:Request) {
   const key = typeof input?.path==="string" && input.path.match(/^\/articles\/([a-zA-Z0-9_-]{1,100})$/)?.[1];
   if (key && externalArticles()) {
     if (!remote || now>=expires) {
-      remote = loadCatalog().then(items=>{
-        const ids = new Map(items.map(a=>[a.id,a.id]));
-        for (const a of items) if (a.articleId) ids.set(a.articleId,a.id);
-        return ids;
-      });
+      remote = loadCatalog().then(items=>new Map(items.map(a=>[a.articleId,a.id])));
       expires = now+60000;
     }
     const ids = await remote;
-    const slug = ids.get(key);
-    if (slug) recordView({...input,path:"/articles/"+slug},id=>id===slug);
+    const post = ids.get(key);
+    if (post) recordView({...input,path:"/articles/"+post},id=>id===post);
   } else {
-    if (key) input.path="/articles/"+articleSlug(key);
+    if (key) {
+      const post = postKey(key);
+      if (!post) return skip();
+      input.path="/articles/"+post;
+    }
     recordView(input,isPublished);
   }
   return skip();

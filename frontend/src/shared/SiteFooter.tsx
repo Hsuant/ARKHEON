@@ -4,7 +4,9 @@ import "./site-footer.css";
 
 function Links({ links, preview }:{ links:FooterLink[];preview:boolean }) {
   return <ul>{links.map(({ label, href },i)=><li key={i}>
-    {preview ? <a>{label}{href && !href.startsWith("/") && " ↗"}</a> : href.startsWith("/") ? <Link href={href}>{label}</Link> :
+    {preview ? <a>{label}{href && !href.startsWith("/") && " ↗"}</a> :
+      href==="/rss.xml" ? <a href={href} type="application/rss+xml">{label}</a> :
+      href.startsWith("/") ? <Link href={href}>{label}</Link> :
       <a href={href}>{label} <span aria-hidden="true">↗</span></a>}
   </li>)}</ul>;
 }
@@ -25,7 +27,13 @@ function BackToTop({ label }:{ label:string }) {
 }
 
 export default function SiteFooter({ content, preview=false }:{ content:FooterContent;preview?:boolean }) {
-  const { brand, tagline, description, groups, copyright, links, topLabel } = content;
+  const { brand, tagline, description, groups, copyright, topLabel } = content;
+  const configured = new Set([...content.links,...groups.flatMap(group=>group.links)].map(link=>link.href.replace(/\/$/,"")));
+  const links = content.links.concat([
+    {label:"留言板",href:"/guestbook"},
+    {label:"友链",href:"/links"},
+    {label:"RSS 订阅",href:"/rss"},
+  ].filter(link=>!configured.has(link.href)));
   return <footer className="site-footer" aria-label="站点页脚">
     <div className="footer-main">
       <div className="footer-brand">
@@ -42,7 +50,7 @@ export default function SiteFooter({ content, preview=false }:{ content:FooterCo
     </div>
     {(copyright || links.length>0 || tagline) && <div className="footer-meta">
       {copyright && <small>
-        <img src="/icon.svg" width="22" height="22" alt="" style={{colorScheme:"dark"}}/>
+        <img src="/icon.svg" width="22" height="22" alt=""/>
         {copyright}
       </small>}
       {links.length>0 && <Links links={links} preview={preview}/>}

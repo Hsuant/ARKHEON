@@ -69,6 +69,8 @@
 .account { display:flex; gap:12px; align-items:center; padding:22px 8px; border-top:1px solid var(--line); margin-top:16px; }
 .account>span { background:#203e68; color:white; display:grid; place-items:center; width:38px; height:38px; border-radius:50%; font:24px var(--roman); }
 .account small { display:block; color:var(--quiet); }
+.account>div { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.account>span { flex:none; }
 .account form { margin-left:auto; color:var(--quiet); }
 .account button { width:36px; }
 .toolbar {
@@ -104,6 +106,12 @@
 .footnote,.row,.pair,.link-row,.order { display:flex; align-items:center; justify-content:space-between; gap:12px; }
 .footnote { margin-top:32px; border-top:1px solid var(--line); padding-top:18px; font-size:13px; color:var(--quiet); min-height:55px; }
 .footnote button { flex:none; }
+.account-security { margin-top:36px; border-top:1px solid var(--line); padding-top:30px; }
+.account-security .row { flex-wrap:wrap; overflow-wrap:anywhere; }
+.account-security h3+p,.account-security .fields>p:not([role]) { font-size:13px; color:var(--quiet); }
+.account-security h3+p { margin-top:8px; }
+.account-security .fields>p:not([role]) { margin-top:-12px; }
+.account-security .footnote { margin-top:0; }
 .tools { color:var(--quiet); margin:0 0 14px; }
 .fields .tools { margin:10px 0 0; }
 .fields h3 { color:var(--ink); }

@@ -1,5 +1,4 @@
-import { notFound, permanentRedirect } from "next/navigation";
-import { articlePath } from "../../../../../shared/paths";
+import { notFound } from "next/navigation";
 import { loadArticle, type PageQuery } from "../../../../../api/read";
 import ArticleContent from "../../../../../features/articles/ArticleContent";
 export { generateMetadata } from "../../../articles/[id]/page";
@@ -16,9 +15,5 @@ export default async function SearchArticle({params,searchParams}:Props) {
     for (const item of Array.isArray(value) ? value : [value]) filters.append(name,item);
   }
   const catalog = "/search"+(filters.size ? "?"+filters : "");
-  if (article.articleId && id!==article.articleId) {
-    filters.set("from","search");
-    permanentRedirect(articlePath(article.articleId)+"?"+filters);
-  }
   return <ArticleContent key={article.id} article={article} query={filters.get("q") ?? ""} catalog={catalog}/>;
 }

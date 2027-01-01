@@ -1,8 +1,8 @@
 import { community, repositoryState } from "../services/community.ts";
-import { configured } from "../services/authService.ts";
+import { accountStatus } from "../services/authService.ts";
 import { changePackage, marketCatalog, npmError, pluginModule, runtimePackages } from "../services/npmPlugins.ts";
-import { signedIn, external } from "./access.ts";
-import { login, logout } from "./account.ts";
+import { signedIn, external, cookie, cookieName } from "./access.ts";
+import { login, logout, updateAccount } from "./account.ts";
 import { writePost } from "./posts.ts";
 import { postHistory, historicalDraft, readDraft, externalArticles, postPage } from "../services/articlesService.ts";
 import { RevisionConflict } from "../domain/conflict.ts";
@@ -24,6 +24,9 @@ import { customPages, pageEdition, pageLinks } from "../storage/pages.ts";
 import { activeBlocks } from "../services/blocks.ts";
 import { savePage } from "../services/pages.ts";
 import { site } from "./site.ts";
+import { manageStorage, storageState } from "../services/mediaSettings.ts";
+import { manageKey } from "../services/mediaKeys.ts";
+import { MediaKeyError } from "../storage/mediaConfig.ts";
 
 const json = (value:unknown,status=200)=>Response.json(value,{status,headers:{"Cache-Control":"private, no-store"}});
 const denied = ()=>json({error:"登录已过期，请在新标签页重新登录后重试。"},401);
@@ -31,7 +34,9 @@ const denied = ()=>json({error:"登录已过期，请在新标签页重新登录
 export async function adminRead(request:Request,resource:string,params:URLSearchParams) {
   if (resource==="session") {
     const authenticated = signedIn(request);
-    return json({configured:configured(),authenticated,commentsEnabled:authenticated && commentsEnabled()});
+    const account = accountStatus();
+    return json({configured:!!account,mustReset:!!account?.mustReset,username:authenticated ? account?.username : undefined,
+      authenticated,commentsEnabled:authenticated && commentsEnabled()});
   }
   if (!signedIn(request)) return denied();
   const id = params.get("id");
@@ -53,6 +58,12 @@ export async function adminRead(request:Request,resource:string,params:URLSearch
     case "dashboard": return json(await dashboard(Number(params.get("days"))));
     case "comments": return reviewComments(params);
     case "settings": return json(edition("settings",defaultSettings()));
+    case "storage":
+      try { return json(storageState()); }
+      catch (err) {
+        if (err instanceof MediaKeyError) return json({needsKey:true});
+        throw err;
+      }
     case "profile": return json({about:edition("about",await initialProfile()),
       footer:edition("footer",{...footerConfig({})!,enabled:true}),
       remote:{about:external("about"),footer:external("footer")}});
@@ -104,12 +115,16 @@ export async function adminWrite(resource:string,request:Request) {
   if (resource==="login") return login(request);
   if (resource==="logout") return logout(request);
   if (!signedIn(request)) return denied();
+  if (resource==="account") return updateAccount(request);
   if (resource==="comments") return moderateComment(request);
   const body = await request.json().catch(()=>null);
   if (!body || typeof body!=="object" || !Number.isSafeInteger(body.revision) || body.revision<0)
     return json({error:"请求格式无效。"},400);
   const {name,revision,input,publish} = body;
   try {
+    if (resource==="storage" && (body.action==="backupKey" || body.action==="restoreKey"))
+      return json(await manageKey(body.action,input,cookie(request,cookieName)!));
+    if (resource==="storage") return json(await manageStorage(body.action,revision,input));
     if (resource==="community") return json(await community(body));
     if (resource==="themepack") return json(parseThemePack(input,published("plugins")));
     if (resource==="page") {
@@ -136,11 +151,12 @@ export async function adminWrite(resource:string,request:Request) {
       if (externalArticles()) return json({error:"文章由外部接口管理。"},403);
       const result = writePost(body.data,revision,body.action);
       const response = json(result);
-      if (body.action!=="draft") response.headers.set("X-Arkheon-Changed","article:"+result.item.id+":"+result.item.articleId);
+      if (body.action!=="draft") response.headers.set("X-Arkheon-Changed","article:"+result.item.articleId);
       return response;
     }
     return json({error:"资源不存在。"},404);
   } catch (err) {
+    if (err instanceof MediaKeyError) return json({error:err.message},422);
     if (err instanceof RevisionConflict) return json({error:err.message},409);
     if (err instanceof SyntaxError) return json({error:"无效的内容格式。"},400);
     if (err instanceof Error && err.constructor===Error && !("code" in err)) return json({error:err.message},422);

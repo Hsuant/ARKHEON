@@ -36,7 +36,7 @@ export function Plate({ id }: { id:string }) {
 export default function ArticleCard({ article:a, from, illustrated }: {
   article:ArticleSummary; from:string; illustrated:boolean;
 }) {
-  return <Link className="article-card" href={articlePath(a.articleId ?? a.id)+"?from="+from}
+  return <Link className="article-card" href={articlePath(a.articleId)+"?from="+from}
     onPointerMove={tilt} onPointerLeave={reset} onPointerCancel={reset}>
     <article>
       {illustrated && (a.cover ? <img loading="lazy" src={a.cover} alt="" className="card-plate"/> : <Plate id={a.id} />)}

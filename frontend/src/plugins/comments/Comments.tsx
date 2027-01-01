@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { discussion, replies, submitComment } from "../../api/comments";
-import { nameLimit, textLimit, pageSize, type Comment, type Discussion, type Thread } from "../../contracts/comments";
+import { guestbook, nameLimit, textLimit, pageSize, type Comment, type Discussion, type Thread } from "../../contracts/comments";
 import "./comments.css";
 import OwnerBadge from "./OwnerBadge";
 import EmojiPicker from "./EmojiPicker";
@@ -61,6 +61,8 @@ function Conversation({article,item,reply,disabled}:{
 }
 
 export default function Comments({article}:{article:string}) {
+  const board = article===guestbook;
+  const label = board ? "留言" : "评论";
   const [page,setPage] = useState(1);
   const [sort,setSort] = useState("newest");
   const [refresh,reload] = useState(0);
@@ -103,7 +105,7 @@ export default function Comments({article}:{article:string}) {
     setNotice("");
     try {
       await submitComment(article,name.trim(),text.trim(),reply?.id);
-      setNotice(reply ? "回复已发布。" : "评论已发布。");
+      setNotice(reply ? "回复已发布。" : label+"已发布。");
       if (!reply) { setSort("newest"); setPage(1); }
       reload(value=>value+1);
       setText("");
@@ -119,8 +121,8 @@ export default function Comments({article}:{article:string}) {
 
   return <div className="correspondence">
     <div className="letterhead">
-      <h2>读者评论 {data && <i>{data.total}</i>}</h2>
-      <div role="group" aria-label="评论排序">
+      <h2>读者{label} {data && <i>{data.total}</i>}</h2>
+      <div role="group" aria-label={label+"排序"}>
         {["newest","oldest"].map(value=><button key={value} aria-pressed={sort===value}
           onClick={()=>{setSort(value); setPage(1);}}>{value==="newest" ? "最新" : "最早"}</button>)}
       </div>
@@ -140,7 +142,7 @@ export default function Comments({article}:{article:string}) {
       {reply && <div className="recipient"><span>回复 {reply.name}</span>
         <button type="button" disabled={sending} onClick={()=>address()}>取消回复</button></div>}
       <textarea ref={editor} rows={4} required maxLength={textLimit} value={text} disabled={sending}
-        aria-label={reply ? "回复内容" : "评论内容"} placeholder={reply ? "写下你的回复…" : "读到这里，你有什么想法？"}
+        aria-label={reply ? "回复内容" : label+"内容"} placeholder={reply ? "写下你的回复…" : board ? "打个招呼，或聊聊你最近在读什么…" : "读到这里，你有什么想法？"}
         onChange={e=>{setText(e.target.value);setNotice("");setFailure("");}}
         onKeyDown={e=>{
           if (e.key==="Enter" && !e.nativeEvent.isComposing && (e.metaKey || e.ctrlKey)) e.currentTarget.form?.requestSubmit();
@@ -150,7 +152,7 @@ export default function Comments({article}:{article:string}) {
         <span className="dispatch-note">发布后公开可见</span>
         <span className="dispatch-count">{text.length} / {textLimit}</span>
         <button type="submit" disabled={sending || !name.trim() || !text.trim()}>
-          {sending ? "发布中…" : reply ? "发布回复" : "发布评论"}
+          {sending ? "发布中…" : reply ? "发布回复" : "发布"+label}
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
             <path d="m3 10 18-7-7 18-3-8zM11 13 21 3"/>
           </svg>
@@ -160,13 +162,13 @@ export default function Comments({article}:{article:string}) {
     {notice && <p role="status">{notice}</p>}
     {failure && <p role="alert">{failure}</p>}
     {error ? <p role="alert">{error} <button onClick={()=>reload(refresh+1)}>重新加载</button></p>
-      : !data ? <p role="status">正在读取评论…</p>
-      : !data.total && !notice ? <p className="letters-empty">还没有公开留言，欢迎写下第一条评论。</p> : null}
+      : !data ? <p role="status">正在读取{label}…</p>
+      : !data.total && !notice ? <p className="letters-empty">还没有公开留言，欢迎写下第一条{label}。</p> : null}
     <ol ref={list} aria-busy={!data && !error}>
       {data?.items.map(item=><Conversation key={item.id} article={article} item={item}
         reply={()=>address(item)} disabled={sending}/>)}
     </ol>
-    {data && data.threads>pageSize && <nav aria-label="评论分页">
+    {data && data.threads>pageSize && <nav aria-label={label+"分页"}>
       <button disabled={page===1} onClick={()=>turn(page-1)}>上一页</button>
       {page} / {Math.ceil(data.threads/pageSize)}
       <button disabled={page*pageSize>=data.threads} onClick={()=>turn(page+1)}>下一页</button>

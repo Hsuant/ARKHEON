@@ -35,7 +35,8 @@ test("article identifiers survive edits and strategy changes, copies receive new
   assert.equal(savePost(input,1,"publish").item.articleId,uuid);
   assert.equal(localArticle(input.id).articleId,uuid);
   assert.equal((await loadPublicArticle(uuid)).id,input.id);
-  assert.throws(()=>savePost({...input,id:uuid},0,"publish"),/重复/);
+  assert.equal(await loadPublicArticle(input.id),null);
+  assert.equal(postPage(new URLSearchParams({q:input.id})).items.length,0);
   savePost(input,2,"withdraw");
   assert.equal(await loadPublicArticle(uuid),null);
   assert.equal(readDraft(input.id).articleId,uuid);
@@ -47,15 +48,13 @@ test("article identifiers survive edits and strategy changes, copies receive new
   assert.match(digest,/^[a-f0-9]{64}$/);
   assert.equal(postPage(new URLSearchParams({q:digest})).items[0].id,"copy-c");
   assert.equal(readDraft("copy-b").articleId,second);
-  // Future sequential IDs skip numbers already reserved by a legacy URL.
+  // Internal draft keys never reserve public IDs.
   const n = database().prepare("SELECT max(seq)+2 AS n FROM post_index").get().n;
   savePost({...data,id:String(n)},0,"publish");
   configure(3,"sequence");
-  const slug = "new-numeric";
-  const key = savePost({...data,id:slug},0,"publish").item.articleId;
-  assert.equal(Number(key),n+1);
-  assert.equal((await loadPublicArticle(key)).id,slug);
-  assert.equal((await loadPublicArticle(String(n))).id,String(n));
+  const key = savePost({...data,id:"new-numeric"},0,"publish").item.articleId;
+  assert.equal(Number(key),n);
+  assert.equal((await loadPublicArticle(key)).id,"new-numeric");
   configure(4,"uuid");
 });
 
@@ -99,7 +98,7 @@ test("unpublished work accepts missing fields, but publishing validates the comp
   assert.throws(()=>savePost(draft,1,"publish"),/标题/);
   assert.throws(()=>savePost({...data,date:"2026-02-30"},0,"publish"),/日期/);
   assert.throws(()=>savePost({...data,markdown:"## 空章节"},0,"publish"),/正文/);
-  assert.throws(()=>savePost({...data,id:"../../admin"},0,"draft"),/网址标识/);
+  assert.throws(()=>savePost({...data,id:"../../admin"},0,"draft"),/稿件 ID/);
   for (const cover of ["javascript:alert(1)","//bad.test","data:text/html,x","mailto:a@b"]) {
     assert.equal(validImage(cover),false);
     assert.throws(()=>savePost({...data,cover},0,"draft"));
@@ -114,7 +113,7 @@ test("drafts, covers and unpublished revisions stay out of all public projection
   assert.equal(localArticle(data.id),null);
   assert.ok(!publishedCover(data.id));
   assert.ok(!localCatalog().some(a=>a.id===data.id));
-  assert.throws(()=>savePost(withImage,0,"publish"),/网址已使用/);
+  assert.throws(()=>savePost(withImage,0,"publish"),/稿件已存在/);
   savePost(withImage,1,"publish");
   assert.equal(localIssue().articles[0].id,data.id);
   assert.equal(localArticle(data.id).cover,"/api/covers/night?v=2");

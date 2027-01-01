@@ -11,7 +11,7 @@ export function publicationState(id:string) {
   return row && !!row.active;
 }
 
-export function storedSlug(articleId:string) {
+export function storedPostKey(articleId:string) {
   if (!hasDatabase()) return;
   return database().prepare("SELECT id FROM posts WHERE articleId=?").get(articleId)?.id as string|undefined;
 }
@@ -89,7 +89,7 @@ export function storedPage(params:URLSearchParams,seeds:PostRow[]):PostPage {
     if (exists.get(row.id)) return false;
     collect(1,2,row.category,row.topic,row.tags);
     return (!state || state===2) && (!category || category===row.category) &&
-      [row.title,row.topic,row.id,row.tags,row.category,row.articleId].join(" ").toLowerCase().includes(query);
+      [row.title,row.topic,row.tags,row.category,row.articleId].join(" ").toLowerCase().includes(query);
   });
   const where = `WHERE (?=0 OR ${status}=?) AND (?='' OR json_extract(i.editor,'$.category')=?)
     AND (?='' OR instr(i.searchable,?)>0 OR instr(p.articleId,?)>0)`;
@@ -123,7 +123,7 @@ export function historicalDraft(id:string,revision:number):Manuscript|null {
 type Revision = {
   articleId?:string;
   id:string; revision:number; initial:number; seed?:Manuscript; now:number; draft:string; data:Manuscript;
-  live:Article|null; publish:boolean; keep:boolean; image:Buffer|null;
+  live:Omit<Article,"articleId">|null; publish:boolean; keep:boolean; image:Buffer|null;
 };
 
 export function writeRevision(change:Revision) {
@@ -132,16 +132,11 @@ export function writeRevision(change:Revision) {
   const next = revision+1;
   const live = change.live ? JSON.stringify(change.live) : null;
   let articleId = change.articleId;
-  if (revision===initial) {
-    // A numeric legacy slug must not be taken over by a later sequential ID.
-    if (!articleId) {
-      let candidate = Number(db.prepare("SELECT coalesce(max(seq),0)+1 AS n FROM post_index").get()!.n);
-      const taken = db.prepare("SELECT 1 FROM posts WHERE id=? OR articleId=?");
-      while (taken.get(String(candidate),String(candidate))) candidate++;
-      articleId=String(candidate);
-    } else if (db.prepare("SELECT 1 FROM posts WHERE id=?").get(articleId)) {
-      throw new RevisionConflict("文章 ID 已用于旧版网址，请更改网址标识。");
-    }
+  if (revision===initial && !articleId) {
+    let candidate = Number(db.prepare("SELECT coalesce(max(seq),0)+1 AS n FROM post_index").get()!.n);
+    const taken = db.prepare("SELECT 1 FROM posts WHERE articleId=?");
+    while (taken.get(String(candidate))) candidate++;
+    articleId=String(candidate);
   }
   // Archive the outgoing snapshot inside the same optimistic write transaction.
   if (revision>initial) {
@@ -156,7 +151,7 @@ export function writeRevision(change:Revision) {
       live=CASE WHEN ? THEN live ELSE ? END, publishedAt=CASE WHEN ? THEN publishedAt ELSE ? END,
       cover=CASE WHEN ? THEN cover ELSE ? END WHERE id=? AND revision=?`)
       .run(next,now,draft,+!publish,+keep,live,+keep,publish ? now : null,+keep,image,id,revision);
-  if (!result.changes) throw new RevisionConflict("网址已使用或版本已更新，请检查标识或刷新后重试。");
+  if (!result.changes) throw new RevisionConflict("稿件已存在或版本已更新，请刷新后重试。");
   if (revision===initial && change.seed) {
     db.prepare("INSERT INTO post_history VALUES(?,?,0,?,1,?)").run(id,revision,change.seed.title,JSON.stringify(change.seed));
   }

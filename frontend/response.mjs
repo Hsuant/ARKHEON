@@ -45,7 +45,6 @@ export function readablePages(handle) {
   }
   return (req,res)=>compress(req,res,()=>{
     const path = req.url.split("?")[0];
-    const query = req.url.slice(path.length);
     if (path.startsWith("/_page/")) {
       const asset = assets.get(path);
       res.setHeader("Cache-Control","private, no-store");
@@ -69,10 +68,6 @@ export function readablePages(handle) {
       return true;
     };
     res.end=(chunk,encoding,callback)=>{
-      if (query && !res.headersSent && res.statusCode===308 && path.startsWith("/articles/")) {
-        const location = res.getHeader("location");
-        if (typeof location==="string" && /^\/articles\/[\w-]+$/.test(location)) res.setHeader("location",location+query);
-      }
       if (!chunks.length && (!isPage() || !chunk || typeof chunk==="function")) return end.call(res,chunk,encoding,callback);
       if (chunk && typeof chunk!=="function") chunks.push(Buffer.from(chunk,typeof encoding==="string" ? encoding : undefined));
       if (!res.headersSent) {

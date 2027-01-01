@@ -25,21 +25,31 @@ test("CLI initializes once, password resets revoke sessions, expired and logged 
   const password = output.trim().split(/\s+/).at(-1);
   assert.equal(configured(),true);
   await assert.rejects(setPassword("short"));
+  await assert.rejects(setPassword("12345678901234567890"),/太弱/);
   await assert.rejects(setPassword(password),/已存在/);
   assert.ok((await authenticate("admin","wrong")).error);
   assert.ok((await authenticate("other",password)).error);
-  const first = await authenticate("admin",password);
+  const next = crypto.randomUUID();
+  const setup = {username:"writer",password:next,confirm:next};
+  assert.match((await authenticate("admin",password)).error,/重设/);
+  for (const invalid of [{username:"Admin"},{password,confirm:password},{confirm:""},
+    {password:"Password123456789!",confirm:"Password123456789!"}])
+    assert.ok((await authenticate("admin",password,{...setup,...invalid})).error);
+  const first = await authenticate("admin",password,setup);
   assert.equal(activeSession(first.token),true);
   assert.equal(activeSession(first.token+"x"),false);
-  const second = await authenticate("admin",password);
+  assert.ok((await authenticate("admin",password)).error);
+  assert.ok((await authenticate("admin",next)).error);
+  const second = await authenticate("writer",next);
   revoke(first.token);
   assert.equal(activeSession(first.token),false);
   assert.equal(activeSession(second.token),true);
   database().exec("UPDATE sessions SET expires=0");
   assert.equal(activeSession(second.token),false);
-  const current = await authenticate("admin",password);
+  const current = await authenticate("writer",next);
   await setPassword(password,true);
   assert.equal(activeSession(current.token),false);
+  assert.match((await authenticate("admin",password)).error,/重设/);
   for (let i=0;i<5;i++) assert.ok((await authenticate("other",password)).error);
   assert.match((await authenticate("admin",password)).error,/一分钟/);
 });

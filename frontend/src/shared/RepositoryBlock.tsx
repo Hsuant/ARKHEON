@@ -5,7 +5,7 @@ import { articlePath } from "./paths";
 
 export default function RepositoryBlock({pack,title,subtitle,text,items,articles}:BlockProps & {pack:BlockPack}) {
   const entries=pack.source==="articles" && !items.length ? articles.map(a=>({
-    title:a.title,year:a.date,detail:a.summary,href:articlePath(a.articleId ?? a.id),
+    title:a.title,year:a.date,detail:a.summary,href:articlePath(a.articleId),
   })) : items;
   return <>
     <h2>{title}{subtitle && <small>{subtitle}</small>}</h2>

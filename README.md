@@ -25,14 +25,14 @@ npm run status
 ```
 
 > [!IMPORTANT]
-> `admin:init` 仅用于新站。请在运行第二条命令时保存终端生成的随机密码，账号为 `admin`。已有站点请先核对数据目录，跳过初始化。
+> `admin:init` 仅用于新站。保存终端生成的初始化密码，首次打开 `/admin` 时用它设置新账号和强密码。已有站点请先核对数据目录，跳过初始化。
 
 首次启动会先启动 API，再生成前端页面。等前后端都显示「运行中」，打开[博客首页](http://127.0.0.1:3000/)。新站显示「暂无已发布文章」是正常的。
 
 ### 发布第一篇文章
 
 1. 登录[编辑室](http://127.0.0.1:3000/admin)，点击「写文章」，填写标题和正文。
-2. 在「文章设置」里填写分类或专题，确认日期。需要自定义网址标识时，在首次保存前填写。
+2. 在「文章设置」里填写分类或专题，确认日期。首次保存后可复制自动生成的文章 ID。
 3. 点击「发布」，回到[首页选文](http://127.0.0.1:3000/#feature)查看。之后修改已发布的文章，保存草稿时读者仍能看到原版，再次发布才会更新。
 
 日常启动只需 `npm start`，Windows 也可双击 [start-blog.vbs](start-blog.vbs)。服务在后台运行，关闭终端后仍可访问。
@@ -49,6 +49,9 @@ npm run status
 | --- | --- |
 | [编辑室](docs/editor.md#文章管理) | 分栏预览 Markdown，从媒体库插图，自动保存草稿，找回历史版本。 |
 | [阅读与检索](docs/content.md) | 按专题、分类和标签浏览文章，全文搜索，在长文中用章节目录跳转。 |
+| 留言板 | 从页脚进入 `/guestbook`。启用并发布「文章评论」插件后即可留言，在评论管理中回复、置顶或隐藏。 |
+| 友链 | 从页脚进入 `/links`，直接读取 FriendLinks 的 [公开名单](https://raw.githubusercontent.com/Hsuant/CDN/main/links/active.json)。[友链状态](https://links.blog.devnest.top/)按网址补充检测延迟，[朋友圈](https://circle.blog.devnest.top/)提供最新文章。 |
+| RSS 订阅 | 从页脚进入 `/rss`，复制订阅源地址 `https://你的域名/rss.xml` 到阅读器，获取按发布日期倒序排列的最近 20 篇公开文章摘要。 |
 | [首页模块](docs/appearance.md#首页模块) | 增删、复制、隐藏或调整版面顺序，指定选读文章并预览发布。 |
 | [文章模板](docs/editor.md#文章模板与单篇设置) | 预览沉浸式和简洁单栏布局，配置全站默认值，在文章设置中单独覆盖。 |
 | [页面管理](docs/editor.md#页面管理) | 分别配置专题、归档、搜索和关于页，创建友链、项目等自定义页面，预览、发布或撤回。 |
@@ -74,6 +77,12 @@ npm run plugins:remove -- 包名
 
 </details>
 
+### 友链数据源
+
+前端服务端环境变量 `FRIEND_LINKS_URL` 可指定 v1 格式的 `active.json` 完整地址。`FRIEND_STATUS_URL` 和 `FRIEND_CIRCLE_URL` 可分别覆盖状态站和朋友圈的首页地址，设为空字符串可关闭对应入口。默认地址见上表。独立部署只需提供公开名单并关闭不用的入口。
+
+名单和可选的 `result.json` 并行读取，Next.js 缓存重新验证周期为 60 秒。状态请求超时或失败时仍显示名单。空名单直接显示为空，读取名单失败时提示重试，避免通过历史状态重新展示已撤回的站点。
+
 ## 部署与备份
 
 默认配置适合一台具有持久存储的服务器。浏览器经 HTTPS 访问前端，前端通过内网 HTTP 访问 API，只有后端直接读写 SQLite。
@@ -89,6 +98,8 @@ npm run plugins:remove -- 包名
 | 位置 | 需要保留的内容 |
 | --- | --- |
 | `backend/.arkheon/` 或指定的数据目录 | 数据库、账号、文章、媒体、评论、站点配置、备份和运行时插件 |
+| 自定义 `ARKHEON_MEDIA_DIR` 或私有桶的 `media/` | 使用独立存储时同时备份正图和缩略图，详见[媒体存储与迁移](docs/editor.md#媒体存储与迁移) |
+| 图片存储主密钥 | 在「站点设置 → 图片存储」下载加密的 `.arkkey` 备份，分开保管备份密码。也可单独保管后端运行账号的 `~/.arkheon-keys/media.key` 或 `ARKHEON_MEDIA_KEY_FILE` 指定的原文件。详见[迁站恢复步骤](docs/editor.md#主密钥备份与恢复) |
 | `backend/.env.local`、`frontend/.env.local` | 两端的环境配置 |
 | `frontend/src/plugins/community/`、`frontend/plugins/package*.json` | 本地插件源码和旧版编译插件清单，另存私有安装包 |
 
