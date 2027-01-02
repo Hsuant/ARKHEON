@@ -1,8 +1,7 @@
 import { rssArticles, siteOrigin } from "../../api/read";
 import { articlePath } from "../../shared/paths";
 
-export const dynamic = "force-static";
-export const revalidate = 300;
+export const dynamic = "force-dynamic";
 
 function xml(text:string) {
   return text.replace(/[^\t\n\r\x20-\uD7FF\uE000-\uFFFD\u{10000}-\u{10FFFF}]/gu,"")

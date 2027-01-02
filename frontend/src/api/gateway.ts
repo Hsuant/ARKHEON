@@ -10,7 +10,7 @@ function refreshSite(change:string) {
     if (change.startsWith("menu:")) revalidatePath("/(site)","layout");
   } else if (change.startsWith("article:")) {
     revalidatePath(articlePath(change.slice("article:".length)));
-    for (const path of ["/","/archive","/topics","/search","/sitemap.xml","/rss","/rss.xml"]) revalidatePath(path);
+    for (const path of ["/","/archive","/topics","/search","/sitemap.xml"]) revalidatePath(path);
   } else if (change==="reading") {
     revalidatePath("/(site)/articles/[id]","page");
   } else if (change==="home") {
@@ -21,7 +21,6 @@ function refreshSite(change:string) {
     revalidatePath("/(site)","layout");
     revalidatePath("/robots.txt");
     revalidatePath("/sitemap.xml");
-    revalidatePath("/rss.xml");
   } else if (["theme","footer","plugins"].includes(change)) {
     revalidatePath("/(site)","layout");
     if (change!=="footer") revalidatePath("/appearance.css");

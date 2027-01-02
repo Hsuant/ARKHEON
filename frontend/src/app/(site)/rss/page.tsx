@@ -6,6 +6,8 @@ import { pageMetadata } from "../../../shared/metadata";
 import { articlePath } from "../../../shared/paths";
 import FeedAddress from "./FeedAddress";
 
+export const dynamic = "force-dynamic";
+
 export function generateMetadata() {
   return pageMetadata("/rss","RSS 订阅 — ARKHEON","用 RSS 阅读器订阅本站最近 20 篇公开文章的摘要。");
 }

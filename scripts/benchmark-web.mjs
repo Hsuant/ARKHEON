@@ -170,6 +170,16 @@ try {
   const rss = await read("/rss.xml");
   assert.ok(rss.includes('href="'+site+'/rss.xml"'));
   assert.equal(rss.match(/<item>/g)?.length,20);
+  // Direct publications don't send the Next.js gateway a cache invalidation.
+  const direct = {...data,id:"rss-direct",title:"RSS 直发验证",date:"2026-12-22"};
+  for (const [action,revision] of [["publish",0],["withdraw",1]]) {
+    const path = "/articles/"+savePost(direct,revision,action).item.articleId;
+    const preview = await read("/rss");
+    const xml = await read("/rss.xml");
+    const visible = action==="publish";
+    assert.deepEqual({preview:preview.includes('href="'+path+'"'),feed:xml.includes("<link>"+site+path+"</link>")},
+      {preview:visible,feed:visible},"RSS immediately after direct "+action);
+  }
   assert.ok((await read("/robots.txt")).includes("Sitemap: "+site+"/sitemap.xml"));
   const map = await read("/sitemap.xml");
   for (const [,url] of map.matchAll(/<loc>([^<]+)<\/loc>/g)) {
