@@ -41,13 +41,14 @@ export function updateAccount(previous:string,username:string,salt:string,hash:s
 export function issueSession(digest:string,hash:string,now:number,expires:number) {
   const db = database();
   db.prepare("DELETE FROM sessions WHERE expires<=?").run(now);
-  const issued = db.prepare("INSERT INTO sessions SELECT ?,? FROM administrator WHERE hash=? AND mustReset=0")
+  const issued = db.prepare("INSERT INTO sessions SELECT ?,? FROM administrator WHERE hash=?")
     .run(digest,expires,hash);
   return !!issued.changes;
 }
 
-export function sessionExists(digest:string) {
-  return !!database().prepare("SELECT 1 FROM sessions WHERE digest=? AND expires>?").get(digest,Date.now());
+export function sessionAccount(digest:string,initial:boolean) {
+  return database().prepare(`SELECT username,salt,hash,mustReset FROM sessions CROSS JOIN administrator
+    WHERE digest=? AND expires>? AND mustReset=?`).get(digest,Date.now(),Number(initial));
 }
 
 export function deleteSession(digest:string) {

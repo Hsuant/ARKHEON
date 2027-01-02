@@ -49,6 +49,17 @@
 .studio.sign-in form>a { display:flex; color:var(--quiet); font-size:13px; }
 .setup { font-size:13px; color:var(--blue); background:var(--wash); padding:12px; margin-top:20px; border-radius:6px; }
 .setup code { font-weight:bold; user-select:all; }
+.studio dialog.account-setup {
+  width:min(92vw,480px); max-height:92dvh; overflow:auto; margin:auto; padding:clamp(24px,5vw,36px);
+  border:1px solid var(--line); border-radius:12px; background:var(--surface); color:var(--ink);
+  box-shadow:0 16px 60px #15202e26;
+}
+.account-setup h1 { font-size:clamp(22px,5vw,27px); }
+.account-setup h1+p { margin:10px 0 24px; color:var(--quiet); }
+.account-setup .fields { gap:18px; border:0; padding:0; margin:0; }
+.account-setup .setup-hint { font-size:13px; color:var(--quiet); }
+.account-setup [role=alert] { margin:0; }
+.account-setup .row { margin-top:6px; }
 
 .workspace { --rail:230px; --preview:36vw; --bar-height:76px; padding-left:var(--rail); }
 .workspace main { overflow:visible; }

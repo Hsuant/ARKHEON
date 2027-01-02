@@ -51,9 +51,10 @@ export async function login(_:string,form:FormData) {
   } catch (err) { return err instanceof ApiError ? err.message : "登录失败，请检查网络连接。"; }
 }
 
-export async function updateAccount(form:FormData) {
+export async function updateAccount(form:FormData,initial=false) {
   await request("/admin/api/account",{method:"POST",body:form});
-  location.replace("/admin?tab=settings");
+  if (initial) location.reload();
+  else location.replace("/admin?tab=settings");
 }
 
 export async function logout() {

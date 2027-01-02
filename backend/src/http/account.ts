@@ -15,9 +15,9 @@ function credentials(form:FormData) {
 export async function updateAccount(request:Request) {
   const form = await request.formData().catch(()=>null);
   if (!form) return Response.json({error:"无效的账号修改请求。"},{status:400});
-  const {error} = await changeAccount(cookie(request,cookieName)!,String(form.get("password") ?? ""),credentials(form));
-  if (error) return Response.json({error},{status:422});
-  return session(request);
+  const result = await changeAccount(cookie(request,cookieName)!,String(form.get("password") ?? ""),credentials(form));
+  if (result.error) return Response.json({error:result.error},{status:422});
+  return session(request,result.token);
 }
 
 export async function login(request:Request) {

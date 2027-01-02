@@ -1,5 +1,5 @@
 import { community, repositoryState } from "../services/community.ts";
-import { accountStatus } from "../services/authService.ts";
+import { accountStatus, activeSession } from "../services/authService.ts";
 import { changePackage, marketCatalog, npmError, pluginModule, runtimePackages } from "../services/npmPlugins.ts";
 import { signedIn, external, cookie, cookieName } from "./access.ts";
 import { login, logout, updateAccount } from "./account.ts";
@@ -33,8 +33,8 @@ const denied = ()=>json({error:"登录已过期，请在新标签页重新登录
 
 export async function adminRead(request:Request,resource:string,params:URLSearchParams) {
   if (resource==="session") {
-    const authenticated = signedIn(request);
     const account = accountStatus();
+    const authenticated = activeSession(cookie(request,cookieName),!!account?.mustReset);
     return json({configured:!!account,mustReset:!!account?.mustReset,username:authenticated ? account?.username : undefined,
       authenticated,commentsEnabled:authenticated && commentsEnabled()});
   }
@@ -114,6 +114,7 @@ export async function adminRead(request:Request,resource:string,params:URLSearch
 export async function adminWrite(resource:string,request:Request) {
   if (resource==="login") return login(request);
   if (resource==="logout") return logout(request);
+  if (resource==="account" && activeSession(cookie(request,cookieName),true)) return updateAccount(request);
   if (!signedIn(request)) return denied();
   if (resource==="account") return updateAccount(request);
   if (resource==="comments") return moderateComment(request);

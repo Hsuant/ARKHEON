@@ -31,11 +31,15 @@ test("CLI initializes once, password resets revoke sessions, expired and logged 
   assert.ok((await authenticate("other",password)).error);
   const next = crypto.randomUUID();
   const setup = {username:"writer",password:next,confirm:next};
-  assert.match((await authenticate("admin",password)).error,/重设/);
+  const pending = await authenticate("admin",password);
+  assert.equal(activeSession(pending.token),false);
+  assert.equal(activeSession(pending.token,true),true);
   for (const invalid of [{username:"Admin"},{password,confirm:password},{confirm:""},
     {password:"Password123456789!",confirm:"Password123456789!"}])
     assert.ok((await authenticate("admin",password,{...setup,...invalid})).error);
   const first = await authenticate("admin",password,setup);
+  assert.equal(activeSession(pending.token),false);
+  assert.equal(activeSession(pending.token,true),false);
   assert.equal(activeSession(first.token),true);
   assert.equal(activeSession(first.token+"x"),false);
   assert.ok((await authenticate("admin",password)).error);
@@ -49,7 +53,7 @@ test("CLI initializes once, password resets revoke sessions, expired and logged 
   const current = await authenticate("writer",next);
   await setPassword(password,true);
   assert.equal(activeSession(current.token),false);
-  assert.match((await authenticate("admin",password)).error,/重设/);
+  assert.equal(activeSession((await authenticate("admin",password)).token,true),true);
   for (let i=0;i<5;i++) assert.ok((await authenticate("other",password)).error);
   assert.match((await authenticate("admin",password)).error,/一分钟/);
 });

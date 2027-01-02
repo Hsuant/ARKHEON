@@ -98,7 +98,7 @@ runuser -u www -- env HOME=/www/arkheon-data PATH="$PATH" npm run setup
 runuser -u www -- env HOME=/www/arkheon-data PATH="$PATH" npm --prefix /www/arkheon-data/plugins ci --ignore-scripts
 ```
 
-**仅新站执行一次**以下命令。保存终端生成的初始化密码，首次访问后台时必须设置新账号和强密码。旧站沿用原账号。
+**仅新站执行一次**以下命令。保存终端生成的初始化密码，首次访问后台时用它登录，再按弹窗提示设置新账号和强密码。旧站沿用原账号。
 
 ```sh
 cd /www/wwwroot/arkheon

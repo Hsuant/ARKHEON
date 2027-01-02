@@ -80,7 +80,7 @@
 
 ## 管理读取
 
-下表均以 `/admin/api/` 为前缀并使用 GET。除 session 外需要登录。
+下表均以 `/admin/api/` 为前缀并使用 GET。除 session 外需要已完成初始化更新的登录会话。`mustReset` 为真时，登录后可读取 session，但其他管理读取与媒体资源返回 401，直至通过 account 更新账号和密码。
 
 | 资源 | 结果 |
 | --- | --- |
@@ -104,13 +104,13 @@
 
 ## 管理写入
 
-下表均以 `/admin/api/` 为前缀并使用 POST。登录请求上限 8192 字节，其余管理 JSON 上限 1,100,000 字节。除登录与退出外需要当前会话。
+下表均以 `/admin/api/` 为前缀并使用 POST。登录请求上限 8192 字节，其余管理 JSON 上限 1,100,000 字节。除登录与退出外需要当前会话；首次登录后只允许调用 account 完成更新。
 
 | 资源 | 请求 | 成功响应 |
 | --- | --- | --- |
-| login | 表单 username、password，支持 multipart 或 URL 编码。mustReset 为真时，使用临时账号 admin 和初始化密码，同时提交 newUsername、newPassword、confirm | 更换成功或正常登录后返回 `{ok:true}` 及 Set-Cookie |
+| login | 表单 username、password，支持 multipart 或 URL 编码。mustReset 为真时使用临时账号 admin 和初始化密码。可另提交 newUsername、newPassword、confirm 在同一次请求中完成更换 | 正常登录或初始化密码验证成功后返回 `{ok:true}` 及 Set-Cookie。mustReset 为真时该会话仅用于更新账号和密码 |
 | logout | 空对象 `{}` | 撤销当前会话并清除 Cookie |
-| account | 需登录。表单提交原密码 `password`、目标账号 `newUsername`。修改密码时另填 `newPassword` 和 `confirm`，仅改密码时账号填当前值 | 成功返回 `{ok:true}`，撤销所有会话并清除 Cookie。未登录返回 401，验证失败返回 422 |
+| account | 需登录。首次登录后提交 newUsername、newPassword、confirm，无需原密码，校验成功后替换初始化密码并签发正常会话。已初始化账号提交原密码 `password`、目标账号 `newUsername`；修改密码时另填 `newPassword` 和 `confirm`，仅改密码时账号填当前值 | 成功返回 `{ok:true}`。首次更新签发新会话，旧会话失效；日常改密撤销所有会话并清除 Cookie。未登录或仅有已失效的临时会话返回 401，验证失败返回 422 |
 | document | name、revision、publish、input | revision、savedAt |
 | page | id、revision、action、input | draft、published、revision |
 | post | data、revision、action | 保存状态 state 及单条文章摘要 item |

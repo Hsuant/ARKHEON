@@ -46,13 +46,25 @@ test("HTTP document edits respect private drafts, publication revisions and logo
   const pending = await fetch(base+"/admin/api/login",{
     method:"POST",headers:{origin},body:new URLSearchParams({username:"admin",password}),
   });
-  assert.equal(pending.status,401);
-  assert.equal(pending.headers.has("set-cookie"),false);
+  assert.equal(pending.status,200);
+  const temporary = pending.headers.get("set-cookie").split(";")[0];
+  const headers = {origin,cookie:temporary};
+  const initial = await (await fetch(base+"/admin/api/session",{headers})).json();
+  assert.equal(initial.authenticated,true);
+  assert.equal(initial.mustReset,true);
+  for (const path of ["/admin/api/dashboard","/admin/api/settings","/admin/media/library"])
+    assert.equal((await fetch(base+path,{headers})).status,401);
+  assert.equal((await fetch(base+"/admin/api/document",{method:"POST",headers,body:"{}"})).status,401);
   const newPassword = randomBytes(20).toString("hex");
-  const login = await fetch(base+"/admin/api/login",{
-    method:"POST",headers:{origin},body:new URLSearchParams({username:"admin",password,newUsername:"writer",newPassword,confirm:newPassword}),
+  const setup = (fields={})=>fetch(base+"/admin/api/account",{
+    method:"POST",headers,body:new URLSearchParams({newUsername:"writer",newPassword,confirm:newPassword,...fields}),
   });
+  for (const invalid of [{newUsername:"admin"},{newPassword:password,confirm:password},{confirm:""},{newPassword:"",confirm:""}])
+    assert.equal((await setup(invalid)).status,422);
+  const login = await setup();
   assert.equal(login.status,200);
+  assert.equal((await setup()).status,401);
+  assert.equal((await fetch(base+"/admin/api/dashboard",{headers})).status,401);
   const session = login.headers.get("set-cookie");
   for (const item of ["HttpOnly","SameSite=Lax","Path=/admin","Secure"]) assert.ok(session.includes(item));
   const cookie = session.split(";")[0];
