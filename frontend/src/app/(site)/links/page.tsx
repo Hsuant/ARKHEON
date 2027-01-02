@@ -4,6 +4,12 @@ import IndexLayout from "../../../shared/IndexLayout";
 import { pageMetadata } from "../../../shared/metadata";
 import "./links.css";
 
+export const dynamic = "force-dynamic";
+
+function backgroundImage(url?:string) {
+  return url ? `url(${JSON.stringify(url)})` : undefined;
+}
+
 export function generateMetadata() {
   return pageMetadata("/links","友链 — ARKHEON","拜访朋友们的博客，阅读最近更新的文章，查看友链状态。");
 }
@@ -28,10 +34,26 @@ export default async function Page() {
       </a>}
     </nav>}
     {sites?.length ? <ul className="friend-list">
-      {sites.map(({url,host,name,latency})=><li key={url}>
-        <a href={url}>
-          {name}{name!==host && <small>{host}</small>}
-          {latency!==undefined && <small>{latency===-1 ? "上次检测不可达" : Math.round(latency*1000)+" ms"}</small>}
+      {sites.map(({url,host,name,latency,avatar,cover,descr,tag,color})=><li key={url}>
+        <a href={url} className="friend-card" style={{backgroundColor:color || `hsl(${Math.floor(Math.random()*360)} 48% 52%)`}}>
+          <svg className="friend-orbit" aria-hidden="true" viewBox="0 0 360 360">
+            <circle cx="229" cy="85" r="62"/>
+            <ellipse cx="229" cy="85" rx="164" ry="34" transform="rotate(-25 229 85)"/>
+            <circle cx="115" cy="111" r="4" fill="currentColor"/>
+          </svg>
+          {cover && <span className="friend-cover" style={{backgroundImage:backgroundImage(cover)}}/>}
+          <span className="friend-avatar" aria-hidden="true" style={{backgroundImage:backgroundImage(avatar)}}>
+            {!avatar && Array.from(name)[0]}
+          </span>
+          {tag && <span className="friend-tag">{tag}</span>}
+          <strong>{name}</strong>
+          {descr && <span className="friend-descr">{descr}</span>}
+          {(name!==host || latency!==undefined) && <small>
+            <span>{name!==host && host}</span>
+            {latency!==undefined && <span className="friend-latency" data-offline={latency===-1 || undefined}>
+              {latency===-1 ? <><span>上次检测</span>不可达</> : Math.round(latency*1000)+" ms"}
+            </span>}
+          </small>}
         </a>
       </li>)}
     </ul> : <p className="mt-8 text-(--muted)">{sites ? "暂时还没有公开的友链。" : "暂时无法读取列表，请稍后重试。"}</p>}
