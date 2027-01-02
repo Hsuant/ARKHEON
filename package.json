@@ -34,6 +34,7 @@
     "release": "node scripts/release.mjs",
     "admin:init": "npm --prefix backend run admin:init",
     "start": "node scripts/blog.mjs start",
+    "restart": "npm stop && npm run build && npm start",
     "stop": "node scripts/blog.mjs stop",
     "status": "node scripts/blog.mjs status",
     "logs": "node scripts/blog.mjs logs",
@@ -46,7 +47,7 @@
     "contracts:check": "node scripts/contracts.mjs && npm run plugins:check",
     "test": "npm run contracts:check && npm --prefix backend test && npm --prefix frontend test",
     "typecheck": "npm --prefix backend run typecheck && npm --prefix frontend run typecheck",
-    "build": "npm run contracts:check && npm --prefix backend run build && npm --prefix frontend run build",
+    "build": "npm run contracts:check && npm --prefix backend run build && node scripts/blog.mjs build",
     "perf:check": "node scripts/benchmark-web.mjs --check",
     "check": "npm test && npm run typecheck && npm run build && npm run perf:check"
   }

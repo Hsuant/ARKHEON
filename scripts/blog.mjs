@@ -1,4 +1,5 @@
-import { appendFileSync, closeSync, existsSync, mkdirSync, openSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { appendFileSync, closeSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import { spawn, spawnSync } from "node:child_process";
 import { createServer } from "node:net";
 import { dirname, join } from "node:path";
@@ -32,6 +33,20 @@ const services = [
 ];
 
 const sleep = ms=>new Promise(resolve=>setTimeout(resolve,ms));
+const [api,web] = services;
+
+function needsBuild() {
+  const built = statSync(join(web.cwd,".next","BUILD_ID"),{throwIfNoEntry:false});
+  if (!built) return true;
+  function newer(path) {
+    const info = statSync(path,{throwIfNoEntry:false});
+    if (!info) return false;
+    if (info.mtimeMs>built.mtimeMs) return true;
+    return info.isDirectory() && readdirSync(path).some(name=>newer(join(path,name)));
+  }
+  return ["src","build","plugins","public","package.json","package-lock.json","next.config.ts","postcss.config.mjs","tsconfig.json",
+    ".env",".env.local",".env.production",".env.production.local"].some(name=>newer(join(web.cwd,name)));
+}
 
 function readState() {
   try {
@@ -164,11 +179,52 @@ function launch(service,file) {
   return {pid};
 }
 
+async function waitReady(service,{pid,child}) {
+  const deadline = Date.now()+60000;
+  while (true) {
+    if ((child&&(child.exitCode!==null||child.signalCode!==null))||!isAlive(pid)) {
+      const reason = child?.exitCode??child?.signalCode??"未知";
+      throw new Error(`${service.name}进程提前退出（退出码 ${reason}）。`);
+    }
+    if (await probe(service)===200) return;
+    if (Date.now()>=deadline) throw new Error(`等待${service.name}就绪超时（60 秒）。`);
+    await sleep(300);
+  }
+}
+
+function buildWeb(file) {
+  const result = spawnSync(process.execPath,[nextCli,"build","--webpack"],{
+    cwd:web.cwd,encoding:"utf8",windowsHide:true,stdio:file?"pipe":"inherit",
+  });
+  if (file) appendFileSync(file,(result.stdout ?? "")+(result.stderr ?? ""));
+  if (result.error) throw result.error;
+  if (result.status!==0) throw new Error("前端静态页面构建失败。");
+}
+
+async function build() {
+  if (isManaged(web,readState()?.services?.web)) throw new Error("前端正在运行，请用 npm restart 更新整站。");
+  const env = {...process.env};
+  createRequire(nextCli)("@next/env").loadEnvConfig(web.cwd);
+  const origin = process.env.ARKHEON_API_ORIGIN || "http://127.0.0.1:4000";
+  if (origin!==new URL(api.url).origin || await probe(api)===200) return buildWeb();
+
+  await requireFreePort(api);
+  console.log("构建期间临时启动后端…");
+  const child = spawn(process.execPath,api.args,{cwd:api.cwd,env,stdio:"inherit",windowsHide:true});
+  try {
+    await waitReady(api,{pid:child.pid,child});
+    buildWeb();
+  } finally {
+    if (child.exitCode===null && child.signalCode===null) child.kill();
+  }
+}
+
 async function start() {
   const previous = readState();
   const running = services.map(service=>previous?.services?.[service.id]).filter((entry,index)=>isManaged(services[index],entry));
   if (running.length===services.length) {
     console.log(`ARKHEON 已在后台运行（PID ${running.map(entry=>entry.pid).join("、")}）。`);
+    if (needsBuild()) console.log("前端文件有更新，请运行 npm restart 重新构建并启动。");
     return;
   }
   if (running.length) {
@@ -187,28 +243,11 @@ async function start() {
   try {
     for (const service of services) {
       const file = logPath(service);
-      // Static pages need the API during the first build.
-      if (service.id==="web" && !existsSync(join(service.cwd,".next","BUILD_ID"))) {
-        const build = spawnSync(process.execPath,[nextCli,"build","--webpack"],{
-          cwd:service.cwd,encoding:"utf8",windowsHide:true,
-        });
-        appendFileSync(file,(build.stdout ?? "")+(build.stderr ?? ""));
-        if (build.status!==0) throw new Error("前端静态页面构建失败。");
-      }
+      if (service.id==="web" && needsBuild()) buildWeb(file);
       const launched = launch(service,file);
       state.services[service.id] = {pid:launched.pid,name:service.name,log:file};
       writeState(state);
-      const deadline = Date.now()+60000;
-      while (true) {
-        if ((launched.child&&(launched.child.exitCode!==null||launched.child.signalCode!==null))||!isAlive(launched.pid)) {
-          const reason = launched.child?.exitCode??launched.child?.signalCode??"未知";
-          throw new Error(`${service.name}进程提前退出（退出码 ${reason}）。`);
-        }
-        const status = await probe(service);
-        if (status===200) break;
-        if (Date.now()>=deadline) throw new Error(`等待${service.name}就绪超时（60 秒）。`);
-        await sleep(300);
-      }
+      await waitReady(service,launched);
     }
   } catch (error) {
     await stopTracked(state);
@@ -262,10 +301,10 @@ function logs() {
   }
 }
 
-const actions = {start,stop,status,logs};
+const actions = {start,stop,status,logs,build};
 const action = process.argv[2];
 if (!Object.hasOwn(actions,action)) {
-  fail("用法：node scripts/blog.mjs <start|stop|status|logs>");
+  fail("用法：node scripts/blog.mjs <start|stop|status|logs|build>");
 } else {
   try {
     await actions[action]();
